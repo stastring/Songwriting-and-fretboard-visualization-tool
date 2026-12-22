@@ -1,3 +1,4 @@
+<img width="1098" height="578" alt="屏幕截图 2026-12-22 214353" src="https://github.com/user-attachments/assets/551e3d46-f0ac-4b97-a444-5873033e6115" />
 # Guitar Mode Studio · 吉他调式写歌与指板学习工作台
 
 > **Language / 语言 / 言語 / 언어**: [English](#english) · [简体中文](#简体中文) · [日本語](#日本語) · [한국어](#한국어)
