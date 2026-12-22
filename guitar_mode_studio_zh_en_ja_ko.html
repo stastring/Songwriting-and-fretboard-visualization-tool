@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>吉他调式写歌与指板学习工作台 · Guitar Mode Studio</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c222c;
+    --surface-elevated: #212834;
+    --border: #303948;
+    --border-strong: #435066;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #636e7b;
+    --accent: #f59e0b;
+    --accent-text: #0b0f17;
+
+    --fretboard-bg: #11161d;
+    --fret-wire: #344154;
+    --string-color: #94a3b8;
+    --inlay-color: #4b5a70;
+
+    --note-root: #f59e0b;
+    --note-root-text: #0b0f17;
+    --note-char: #22d3ee;
+    --note-char-text: #0b0f17;
+    --note-scale: #3b82f6;
+    --note-scale-text: #ffffff;
+    --note-passing: #a855f7;
+    --note-passing-text: #ffffff;
+    --note-harmonic: #10b981;
+    --note-harmonic-text: #0b0f17;
+    --note-clash: #f43f5e;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Malgun Gothic", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) var(--surface); }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: var(--surface); border-radius: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--surface); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  button, select, input, textarea { font-family: inherit; font-size: 13px; color: var(--text); }
+  select, option, optgroup { background-color: var(--surface-elevated); color: var(--text); }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-elevated); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.active { background: color-mix(in srgb, var(--note-char) 18%, transparent); border-color: var(--note-char); color: var(--text); font-weight: 600; }
+  button.active-accent { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--note-clash); border-color: color-mix(in srgb, var(--note-clash) 40%, transparent); }
+  button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--note-clash) 14%, transparent); border-color: var(--note-clash); }
+  button.sm { padding: 4px 9px; font-size: 12px; }
+  button.xs { padding: 2px 7px; font-size: 11px; border-radius: 6px; }
+
+  input[type="text"], input[type="number"], textarea, select {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 9px;
+    outline: none;
+    color: var(--text);
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+
+  .app-shell { max-width: 1500px; width: 100%; margin: 0 auto; padding: 12px 14px 48px; }
+
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    width: 100%;
+  }
+  .topbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+  }
+  .topbar-row + .topbar-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--note-root), var(--note-char));
+    color: #0b0f17; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; flex-shrink: 0;
+  }
+  .brand-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+  .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+  .ctrl-label { font-size: 11px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+
+  /* Custom HTML/CSS Dropdown */
+  .cdd { position: relative; display: inline-block; min-width: 0; max-width: 100%; }
+  .cdd-trigger {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 5px 26px 5px 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 64px;
+    max-width: 100%;
+    position: relative;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cdd-trigger:hover, .cdd.open .cdd-trigger { border-color: var(--accent); background: var(--surface-elevated); }
+  .cdd-prefix { font-size: 11px; color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+  .cdd-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cdd-caret { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--text-muted); pointer-events: none; transition: transform 0.15s ease; }
+  .cdd.open .cdd-caret { transform: translateY(-50%) rotate(180deg); color: var(--accent); }
+  .cdd-menu {
+    position: absolute; top: calc(100% + 5px); left: 0; min-width: 100%; width: max-content;
+    max-width: min(350px, 90vw); max-height: 320px; overflow-y: auto;
+    background: var(--surface-elevated); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); box-shadow: var(--shadow); z-index: 600; padding: 5px; display: none;
+  }
+  .cdd.open .cdd-menu { display: block; }
+  .cdd-menu.align-right { left: auto; right: 0; }
+  .cdd-group { font-size: 11px; color: var(--text-muted); padding: 6px 8px 3px; font-weight: 600; border-top: 1px solid var(--border); margin-top: 4px; }
+  .cdd-group:first-child { border-top: none; margin-top: 0; padding-top: 3px; }
+  .cdd-item { padding: 6px 9px; border-radius: 6px; cursor: pointer; color: var(--text); font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cdd-item:hover, .cdd-item.focused { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+  .cdd-item.selected { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+  .pill-toggle { display: inline-flex; flex-wrap: nowrap; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; gap: 2px; }
+  .pill-toggle button { border: none; background: transparent; padding: 4px 8px; font-size: 12px; color: var(--text-muted); border-radius: 6px; }
+  .pill-toggle button.active { background: var(--surface-elevated); color: var(--accent); font-weight: 600; border: 1px solid var(--border); }
+
+  .vol-wrap { display: inline-flex; align-items: center; gap: 5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 8px; }
+  .vol-wrap input[type="range"] { width: 64px; accent-color: var(--accent); cursor: pointer; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; }
+  .tab-btn { flex: 1 1 155px; justify-content: center; padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); border-color: transparent; background: transparent; border-radius: 9px; }
+  .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+  .tab-btn.active { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px; margin-bottom: 14px; min-width: 0; }
+  .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card-title { font-size: 15px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); }
+  .badge-root { background: color-mix(in srgb, var(--note-root) 18%, transparent); color: var(--note-root); border-color: color-mix(in srgb, var(--note-root) 45%, transparent); }
+  .badge-char { background: color-mix(in srgb, var(--note-char) 18%, transparent); color: var(--note-char); border-color: color-mix(in srgb, var(--note-char) 45%, transparent); }
+  .badge-passing { background: color-mix(in srgb, var(--note-passing) 18%, transparent); color: var(--note-passing); border-color: color-mix(in srgb, var(--note-passing) 45%, transparent); }
+  .badge-harm { background: color-mix(in srgb, var(--note-harmonic) 18%, transparent); color: var(--note-harmonic); border-color: color-mix(in srgb, var(--note-harmonic) 45%, transparent); }
+  .badge-clash { background: color-mix(in srgb, var(--note-clash) 18%, transparent); color: var(--note-clash); border-color: color-mix(in srgb, var(--note-clash) 45%, transparent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 12px; color: var(--text-muted); }
+  .legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+  /* Fretboard */
+  .fretboard-scroll { overflow-x: auto; padding: 8px 4px 10px; background: var(--fretboard-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); width: 100%; }
+  .fretboard-table { display: flex; flex-direction: column; user-select: none; position: relative; width: max-content; min-width: 100%; }
+  .fb-row { display: flex; align-items: center; position: relative; height: 36px; }
+  .fb-row.compact { height: 30px; }
+  .fb-row.fret-nums { height: 22px; color: var(--text-dim); font-size: 11px; font-family: var(--mono); }
+  .fb-row.inlay-row { height: 16px; }
+  .fb-str-label {
+    width: 54px; flex-shrink: 0; text-align: center; font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+    color: var(--text-muted); background: var(--surface); height: 100%; display: flex; align-items: center; justify-content: center;
+    border-right: 2px solid var(--border-strong); position: sticky; left: 0; z-index: 6;
+  }
+  .fb-cell { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; border-right: 2px solid var(--fret-wire); cursor: pointer; flex-shrink: 0; }
+  .fb-cell.open-fret { background: color-mix(in srgb, var(--text) 4%, transparent); border-right: 4px solid var(--text-muted); }
+  .fb-cell.capo-fret { border-right: 5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .fb-cell::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: var(--string-color); pointer-events: none; z-index: 1; opacity: 0.72; height: 1.5px; }
+  .fb-row.fret-nums .fb-cell::before, .fb-row.inlay-row .fb-cell::before { display: none; }
+  .inlay-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--inlay-color); display: inline-block; margin: 0 3px; }
+
+  .fb-note {
+    position: relative; z-index: 3; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: var(--mono);
+    transition: transform 0.12s ease; border: 1.5px solid transparent;
+  }
+  .fb-row.compact .fb-note { min-width: 20px; height: 20px; font-size: 10px; }
+  .fb-cell:hover .fb-note { transform: scale(1.18); z-index: 5; }
+  .fb-note.role-root { background: var(--note-root); color: var(--note-root-text); box-shadow: 0 0 10px color-mix(in srgb, var(--note-root) 55%, transparent); }
+  .fb-note.role-char { background: var(--note-char); color: var(--note-char-text); box-shadow: 0 0 9px color-mix(in srgb, var(--note-char) 45%, transparent); }
+  .fb-note.role-scale { background: var(--note-scale); color: var(--note-scale-text); }
+  .fb-note.role-passing { background: color-mix(in srgb, var(--note-passing) 22%, transparent); color: var(--text); border: 1.5px dashed var(--note-passing); }
+  .fb-note.role-harm { background: var(--note-harmonic); color: var(--note-harmonic-text); border-radius: 5px; box-shadow: 0 0 8px color-mix(in srgb, var(--note-harmonic) 45%, transparent); }
+  .fb-note.role-clash { background: color-mix(in srgb, var(--note-clash) 20%, transparent); color: var(--note-clash); border: 1.5px solid var(--note-clash); }
+  .fb-note.role-ghost { opacity: 0; background: var(--surface-elevated); color: var(--text-muted); border-color: var(--border-strong); }
+  .fb-cell:hover .fb-note.role-ghost { opacity: 0.72; }
+
+  @keyframes ripplePop { 0% { box-shadow: 0 0 0 0 var(--accent); transform: scale(1.26); } 100% { box-shadow: 0 0 0 13px transparent; transform: scale(1); } }
+  .fb-note.playing { animation: ripplePop 0.45s ease; }
+
+  /* Readout & Tables */
+  .readout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+  .readout-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 12px; }
+  .readout-box .rl { color: var(--text-muted); font-size: 11px; margin-bottom: 4px; }
+  .readout-box .rv { font-weight: 600; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+  .table-wrap { overflow-x: auto; width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 11px; color: var(--text-muted); background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
+  tr.selected-row td { background: color-mix(in srgb, var(--accent) 11%, transparent); }
+  .mono { font-family: var(--mono); }
+
+  /* Horizontal Chord Diagram Card */
+  .chord-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .chord-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .chord-name { font-size: 15px; font-weight: 700; }
+  .chord-tab { font-family: var(--mono); font-size: 11px; color: var(--note-char); }
+  .chord-svg-wrap { overflow-x: auto; background: var(--fretboard-bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; }
+  .chord-svg-wrap svg circle.clickable-dot { cursor: pointer; transition: opacity 0.12s; }
+  .chord-svg-wrap svg circle.clickable-dot:hover { opacity: 0.85; stroke: var(--text); stroke-width: 1.5; }
+
+  /* Progression Strip */
+  .prog-strip { display: flex; flex-wrap: wrap; gap: 8px; min-height: 60px; background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 10px; align-items: center; }
+  .prog-chip { background: var(--surface-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 105px; }
+  .prog-chip.playing { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface-elevated)); }
+
+  /* Metronome */
+  .beat-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .beat-dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--text-muted); transition: all 0.08s ease; }
+  .beat-dot.accent { border-color: var(--note-root); }
+  .beat-dot.sub-accent { border-color: var(--note-char); }
+  .beat-dot.on { transform: scale(1.15); background: var(--note-scale); color: var(--note-scale-text); border-color: var(--note-scale); }
+  .beat-dot.accent.on { background: var(--note-root); color: var(--note-root-text); }
+  .beat-dot.sub-accent.on { background: var(--note-char); color: var(--note-char-text); }
+  .beat-divider { width: 8px; height: 2px; background: var(--border-strong); border-radius: 2px; }
+
+  /* Checklist */
+  .progress-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0 14px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--note-scale), var(--note-char), var(--note-harmonic)); transition: width 0.25s ease; }
+  .checklist-cat { margin-bottom: 12px; }
+  .checklist-cat-title { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; }
+  .check-item input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--note-harmonic); cursor: pointer; }
+  .check-item.done .check-label { text-decoration: line-through; color: var(--text-dim); }
+  .check-body { flex: 1; }
+  .check-label { font-weight: 600; font-size: 13px; }
+  .check-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Theme Slide-out Drawer */
+  .drawer { position: fixed; top: 0; right: -390px; width: min(370px, 94vw); height: 100vh; background: var(--surface); border-left: 1px solid var(--border-strong); box-shadow: -12px 0 36px rgba(0,0,0,0.45); z-index: 700; display: flex; flex-direction: column; transition: right 0.22s ease; }
+  .drawer.open { right: 0; }
+  .drawer-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .theme-chip { padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; cursor: pointer; text-align: left; }
+  .theme-chip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-swatches { display: flex; gap: 4px; }
+  .theme-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+  .color-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .color-row:last-child { border-bottom: none; }
+  .color-row-controls { display: flex; align-items: center; gap: 6px; }
+  .color-row input[type="color"] { width: 30px; height: 26px; border: 1px solid var(--border); border-radius: 6px; background: transparent; padding: 1px; cursor: pointer; }
+  .color-row input[type="text"] { width: 82px; font-family: var(--mono); font-size: 12px; padding: 4px 6px; }
+
+  /* Modals */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(5,7,10,0.72); backdrop-filter: blur(3px); z-index: 800; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 18px; width: 100%; max-width: 610px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow); }
+  .modal h3 { font-size: 16px; margin-bottom: 6px; }
+  .interval-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+  .interval-btn { justify-content: center; flex-direction: column; padding: 8px 4px; gap: 2px; }
+  .interval-btn.active { background: color-mix(in srgb, var(--note-char) 18%, transparent); border-color: var(--note-char); color: var(--text); }
+  .interval-btn.locked { background: color-mix(in srgb, var(--note-root) 18%, transparent); border-color: var(--note-root); color: var(--note-root); }
+  .tuning-str-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; }
+  .tuning-str-badge { width: 48px; font-weight: 700; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  #tooltip { position: fixed; pointer-events: none; background: var(--surface-elevated); border: 1px solid var(--accent); color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 12px; z-index: 900; box-shadow: var(--shadow); display: none; max-width: 280px; }
+  #toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface-elevated); border: 1px solid var(--accent); color: var(--text); padding: 10px 14px; border-radius: 9px; font-size: 13px; box-shadow: var(--shadow); z-index: 950; opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  .hint-box { background: color-mix(in srgb, var(--note-char) 8%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--note-char) 30%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--text); margin-bottom: 12px; }
+  .warn-box { background: color-mix(in srgb, var(--note-clash) 9%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--note-clash) 35%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--text); margin-bottom: 12px; }
+  .flex-wrap { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .muted { color: var(--text-muted); }
+  .dim { color: var(--text-dim); }
+  textarea.notes-area { width: 100%; min-height: 220px; resize: vertical; line-height: 1.6; }
+  input.inline-edit { width: 100%; padding: 5px 7px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Persistent Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-logo">♪</div>
+        <div>
+          <div class="brand-title" id="uiAppTitle"></div>
+          <div class="brand-sub" id="uiAppSub"></div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div id="cddPreset"></div>
+        <button id="btnNewPreset" class="sm"></button>
+        <button id="btnSavePreset" class="sm primary"></button>
+        <button id="btnRenamePreset" class="sm"></button>
+        <button id="btnDelPreset" class="sm danger"></button>
+        <button id="btnExportJson" class="sm"></button>
+        <button id="btnImportJson" class="sm"></button>
+        <input id="importJsonInput" type="file" accept=".json" style="display:none">
+      </div>
+    </div>
+
+    <div class="topbar-row">
+      <div class="control-group">
+        <div id="cddRoot"></div>
+        <div class="pill-toggle" id="accToggle">
+          <button id="btnSharp" class="active">♯</button>
+          <button id="btnFlat">♭</button>
+        </div>
+        <div id="cddMode"></div>
+        <button id="btnCustomScale" class="sm"></button>
+        <div id="cddTuning"></div>
+        <button id="btnCustomTuning" class="sm"></button>
+      </div>
+
+      <div class="control-group">
+        <button id="btnUndo" class="sm" disabled></button>
+        <button id="btnRedo" class="sm" disabled></button>
+        <div class="vol-wrap">
+          <span class="ctrl-label" id="uiVolLabel"></span>
+          <input id="masterVol" type="range" min="0" max="1" step="0.02" value="0.65">
+        </div>
+        <button id="btnAmbience" class="sm active"></button>
+        <div id="cddLang"></div>
+        <button id="btnOpenTheme" class="sm primary"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="fretboard" id="tabBtnFretboard"></button>
+    <button class="tab-btn" data-tab="chords" id="tabBtnChords"></button>
+    <button class="tab-btn" data-tab="radar" id="tabBtnRadar"></button>
+    <button class="tab-btn" data-tab="meter" id="tabBtnMeter"></button>
+    <button class="tab-btn" data-tab="checklist" id="tabBtnChecklist"></button>
+  </nav>
+
+  <!-- TAB 1: FRETBOARD -->
+  <section id="tab-fretboard" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title"><span id="uiFbTitle"></span> <span id="fbSummaryBadge" class="badge badge-char"></span></div>
+          <div class="card-sub" id="uiFbSub"></div>
+        </div>
+        <div class="flex-wrap">
+          <button id="btnPlayScale" class="sm primary"></button>
+          <button id="btnPlayArp" class="sm" style="display:none"></button>
+        </div>
+      </div>
+
+      <div class="flex-wrap" style="margin-bottom: 10px;">
+        <div class="pill-toggle">
+          <button data-fbview="scale" class="active" id="btnFbViewScale"></button>
+          <button data-fbview="chord" id="btnFbViewChord"></button>
+          <button data-fbview="harmonics" id="btnFbViewHarm"></button>
+        </div>
+        <div class="pill-toggle">
+          <button data-fbrange="0-24" class="active">0–24</button>
+          <button data-fbrange="0-12">0–12</button>
+          <button data-fbrange="12-24">12–24</button>
+        </div>
+        <div class="pill-toggle">
+          <button data-fblabel="note" class="active" id="btnFbLblNote"></button>
+          <button data-fblabel="interval" id="btnFbLblInt"></button>
+          <button data-fblabel="degree" id="btnFbLblDeg"></button>
+        </div>
+        <button id="btnTogglePassing" class="sm"></button>
+        <button id="btnToggle7th" class="sm" style="display:none"></button>
+      </div>
+
+      <div id="fbSubSelector" class="flex-wrap" style="margin-bottom: 10px;"></div>
+
+      <div class="legend" style="margin-bottom: 10px;" id="fbLegend"></div>
+
+      <div class="fretboard-scroll">
+        <div id="fretboardGrid" class="fretboard-table"></div>
+      </div>
+
+      <div class="readout-grid" id="fbReadout"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CHORDS & VOICINGS -->
+  <section id="tab-chords" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="uiDiatonicTitle"></div>
+          <div class="card-sub" id="uiDiatonicSub"></div>
+        </div>
+      </div>
+      <div id="diatonicWarning"></div>
+      <div class="table-wrap">
+        <table>
+          <thead id="diatonicThead"></thead>
+          <tbody id="diatonicTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title"><span id="uiDroneTitle"></span> <span class="badge badge-char" id="uiDroneBadge"></span></div>
+          <div class="card-sub" id="uiDroneSub"></div>
+        </div>
+        <div class="flex-wrap" id="droneStringToggles"></div>
+      </div>
+      <div id="droneNoteBox"></div>
+      <div id="droneGrid" class="grid-auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title"><span id="uiIchikaTitle"></span> <span class="badge badge-passing">Ichika / Math-Rock</span></div>
+          <div class="card-sub" id="uiIchikaSub"></div>
+        </div>
+        <div class="pill-toggle" id="ichikaFilters"></div>
+      </div>
+      <div id="ichikaGrid" class="grid-auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="uiProgTitle"></div>
+          <div class="card-sub" id="uiProgSub"></div>
+        </div>
+        <div class="flex-wrap">
+          <select id="progPattern"></select>
+          <button id="btnProgPlay" class="primary sm"></button>
+          <button id="btnProgClear" class="sm danger"></button>
+        </div>
+      </div>
+      <div class="flex-wrap" id="progQuickAdd" style="margin-bottom:10px;"></div>
+      <div class="prog-strip" id="progStrip"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SOLO BORROWING RADAR -->
+  <section id="tab-radar" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="uiRadarTitle"></div>
+          <div class="card-sub" id="uiRadarSub"></div>
+        </div>
+      </div>
+      <div class="flex-wrap" style="margin-bottom:12px;">
+        <span class="ctrl-label" id="uiRadarChordLbl"></span>
+        <div id="radarChordBtns" class="flex-wrap"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="radarThead"></thead>
+          <tbody id="radarTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title"><span id="uiRadarFbTitle"></span> <span id="radarPreviewBadge" class="badge badge-char"></span></div>
+            <div class="card-sub" id="uiRadarFbSub"></div>
+          </div>
+          <div class="pill-toggle">
+            <button data-rrange="0-15" class="active">0–15</button>
+            <button data-rrange="12-24">12–24</button>
+          </div>
+        </div>
+        <div class="fretboard-scroll">
+          <div id="radarFretboard" class="fretboard-table"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="uiDim7Title"></div>
+            <div class="card-sub" id="uiDim7Sub"></div>
+          </div>
+        </div>
+        <div id="dim7Content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: METER, DELAY & ARRANGEMENT -->
+  <section id="tab-meter" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="uiMetroTitle"></div>
+            <div class="card-sub" id="meterDesc"></div>
+          </div>
+          <button id="btnMetroToggle" class="primary"></button>
+        </div>
+
+        <div class="flex-wrap" style="margin-bottom:10px;">
+          <div id="cddTimeSig"></div>
+          <div class="vol-wrap">
+            <span class="ctrl-label" id="bpmLabel">♩. BPM</span>
+            <input id="bpmInput" type="number" min="40" max="220" value="66" style="width:64px;border:none;padding:2px 4px;font-weight:700;">
+          </div>
+          <input id="bpmSlider" type="range" min="40" max="220" value="66" style="width:120px;accent-color:var(--accent);">
+          <button id="btnTapTempo" class="sm"></button>
+        </div>
+
+        <div class="beat-row" id="beatRow"></div>
+
+        <div class="readout-box" style="margin-top:12px;">
+          <div class="rl" id="uiReverbBusLbl"></div>
+          <div class="flex-wrap" style="margin-top:6px;">
+            <span class="ctrl-label">HPF: <strong id="hpfVal" class="mono">240 Hz</strong></span>
+            <input id="reverbHpf" type="range" min="80" max="600" step="10" value="240" style="width:130px;accent-color:var(--note-char);">
+            <button id="btnDelayBus" class="sm"></button>
+          </div>
+        </div>
+        <div id="reverbAdviceBox" class="hint-box" style="margin-top:10px;margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="uiDelayTitle"></div>
+            <div class="card-sub" id="uiDelaySub"></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="delayThead"></thead>
+            <tbody id="delayTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="uiArrTitle"></div>
+          <div class="card-sub" id="uiArrSub"></div>
+        </div>
+        <button id="btnAddSection" class="sm primary"></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="arrThead"></thead>
+          <tbody id="arrangementTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: CHECKLIST & NOTES -->
+  <section id="tab-checklist" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title"><span id="uiCheckTitle"></span> <span id="checkCountBadge" class="badge badge-harm">0/0</span></div>
+            <div class="card-sub" id="uiCheckSub"></div>
+          </div>
+          <div class="flex-wrap">
+            <button id="btnCopySummary" class="sm primary"></button>
+            <button id="btnExportHtml" class="sm"></button>
+            <button id="btnResetChecks" class="sm danger"></button>
+          </div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="checkProgressFill" style="width:0%"></div></div>
+        <div class="flex-wrap" style="margin-bottom:12px;">
+          <input id="newCheckCat" type="text" style="width:140px;">
+          <input id="newCheckLabel" type="text" style="flex:1;min-width:170px;">
+          <button id="btnAddCheck" class="sm"></button>
+        </div>
+        <div id="checklistContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="uiNotesTitle"></div>
+            <div class="card-sub" id="uiNotesSub"></div>
+          </div>
+        </div>
+        <textarea id="notesArea" class="notes-area"></textarea>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Slide-out Theme Drawer -->
+<aside class="drawer" id="themeDrawer">
+  <div class="drawer-header">
+    <div>
+      <div style="font-weight:700;font-size:15px;" id="uiThemeDrawerTitle"></div>
+      <div class="card-sub" id="uiThemeDrawerSub"></div>
+    </div>
+    <button id="btnCloseTheme" class="sm"></button>
+  </div>
+  <div class="drawer-body">
+    <div>
+      <div class="ctrl-label" style="margin-bottom:6px;" id="uiBuiltinThemesLbl"></div>
+      <div class="theme-grid" id="builtinThemesGrid"></div>
+    </div>
+    <div id="customThemesWrap" style="display:none;">
+      <div class="ctrl-label" style="margin-bottom:6px;" id="uiCustomThemesLbl"></div>
+      <div class="theme-grid" id="customThemesGrid"></div>
+    </div>
+    <div>
+      <div class="flex-wrap" style="justify-content:space-between;margin-bottom:6px;">
+        <span class="ctrl-label" id="uiColorPickersLbl"></span>
+        <div class="pill-toggle">
+          <button id="btnThemeDark" class="active"></button>
+          <button id="btnThemeLight"></button>
+        </div>
+      </div>
+      <div id="colorPickersList"></div>
+    </div>
+    <div class="flex-wrap" style="justify-content:space-between;margin-top:4px;">
+      <button id="btnSaveMyTheme" class="primary sm"></button>
+      <button id="btnResetTheme" class="sm"></button>
+    </div>
+  </div>
+</aside>
+
+<!-- Custom Scale Modal -->
+<div class="modal-backdrop" id="customScaleModal">
+  <div class="modal">
+    <h3 id="uiCsTitle"></h3>
+    <div class="card-sub" id="uiCsSub"></div>
+    <div style="margin-top:10px;">
+      <input id="customScaleName" type="text" style="width:100%;">
+    </div>
+    <div class="interval-grid" id="customIntervalGrid"></div>
+    <div class="flex-wrap" style="justify-content:flex-end;">
+      <button id="btnCloseCustomModal"></button>
+      <button id="btnApplyCustomScale" class="primary"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Tuning Modal (4–8 strings + Capo) -->
+<div class="modal-backdrop" id="customTuningModal">
+  <div class="modal">
+    <h3 id="uiCtTitle"></h3>
+    <div class="card-sub" id="uiCtSub"></div>
+    <div class="flex-wrap" style="margin:10px 0;">
+      <input id="ctName" type="text" style="flex:1;min-width:170px;">
+      <div class="vol-wrap">
+        <span class="ctrl-label">Capo</span>
+        <select id="ctCapo" style="border:none;padding:2px 4px;font-weight:700;"></select>
+      </div>
+    </div>
+    <div class="flex-wrap" style="margin-bottom:10px;">
+      <button id="ctAllDown" class="xs"></button>
+      <button id="ctAllUp" class="xs"></button>
+      <button id="ctDropLowest" class="xs"></button>
+      <button id="ctAddHigh" class="xs"></button>
+      <button id="ctAddLow" class="xs"></button>
+    </div>
+    <div id="ctStringsList" style="max-height:300px;overflow-y:auto;margin-bottom:12px;"></div>
+    <div class="flex-wrap" style="justify-content:space-between;">
+      <button id="btnCloseTuningModal"></button>
+      <div class="flex-wrap">
+        <button id="btnSaveCustomTuning" class="sm"></button>
+        <button id="btnApplyCustomTuning" class="primary sm"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. FULL 4-LANGUAGE DICTIONARY (zh / en / ja / ko)
+  // =========================================================================
+  const I18N = {
+    zh: {
+      docTitle: '吉他调式写歌与指板学习工作台 · Guitar Mode Studio',
+      appTitle: '吉他调式写歌与指板学习工作台',
+      appSub: 'Guitar Mode Studio · 任意主音 / 音阶 / 4–8弦自定义调弦 / 四语实时切换',
+      prefixPreset: '预设', prefixRoot: '主音', prefixMode: '音阶', prefixTuning: '调弦', prefixLang: '语言', prefixTimeSig: '拍号',
+      btnNew: '+ 新建', btnSave: '保存当前', btnRename: '重命名', btnDelete: '删除', btnExportJson: '导出JSON', btnImportJson: '导入JSON',
+      btnCustomScale: '自定义音阶', btnCustomTuning: '自定义调弦', btnUndo: '↶ 撤销', btnRedo: '↷ 重做',
+      volLabel: '音量', reverbOn: '氛围混响: 开', reverbOff: '氛围混响: 关', btnTheme: '🎨 配色/色调',
+      tab1: '1. 24品指板与泛音', tab2: '2. 顺阶和弦与织体', tab3: '3. Solo 借音雷达', tab4: '4. 拍号延迟与音色表', tab5: '5. 准备清单与复盘笔记',
+      fbTitle: '交互式吉他指板', fbSub: '点击任意品格试听真实 MIDI 音高 · 自适应 4–8 弦与 Capo · 悬停自动防溢出',
+      playScale: '▶ 播放音阶', playArp: '▶ 试听和弦琶音',
+      viewScale: '音阶视图', viewChord: '顺阶和弦', viewHarm: '自然泛音',
+      lblNote: '音名', lblInt: '音程', lblDeg: '级数',
+      passingOn: '叠加经过音: 开', passingOff: '叠加经过音: 关', sevOn: '包含七音: 开', sevOff: '包含七音: 关',
+      legRoot: '主音/根音', legChar: '特征音/七音', legScale: '音阶内音/三和弦', legPassing: '经过音 (调外半音)', legHarm: '调内自然泛音', legClash: '调外泛音',
+      rootPosTitle: '最低 3 弦根音品位', openCompatTitle: '空弦兼容性与关系调', harmListTitle: '调内自然泛音 (4/5/7/12品)',
+      strUnit: '弦', fretUnit: '品', openStr: '空弦', inScaleHarm: '调内自然泛音', outScaleHarm: '调外自然泛音',
+      diatonicTitle: '各级顺阶和弦总表', diatonicSub: '自动推导罗马级数、三和弦、七和弦、强力和弦安全性与低音根音位置',
+      non7Warn: '当前音阶为 {n} 音音阶，无标准 7 级顺阶和弦表。',
+      relHint: '与 {maj} / {min} 共音，建议将低音锚定在 {root} 以稳住调式中心。',
+      thDeg: '级数', thTriad: '三和弦', thSeventh: '七和弦', thNotes: '组成音', thRoots: '低音弦根音 (0–12品)', thPower: '强力和弦', thRole: '功能 / 避坑提示', thAct: '操作',
+      btnAudition: '试听', btnHighlight: '指板高亮', btnAddProg: '+进行', banPower: '禁',
+      droneTitle: '智能空弦共鸣音墙计算器', droneBadge: '横向 1弦在上/最低弦在下', droneSub: '自动检测当前调弦的高音空弦是否在调内，并推导强力和弦叠加空弦后的色彩',
+      droneEmpty: '未勾选任何调内高音空弦。可尝试切换到 FACGCE / DADGAD 或在自定义调弦中调整。',
+      droneInfo: '已叠加调内空弦：{list}（点击圆点可单音试听）。',
+      ichikaTitle: '高把位延伸色彩和弦 (5–17品)', ichikaSub: '自动扫描当前调弦最高 4 弦上跨度 ≤ 4 品的 m9 / m11 / maj9 / maj7#11 与相邻撞音手型',
+      fltAll: '全部', fltMinor: 'm9/m11', fltMajor: 'maj7/maj9', fltCluster: '撞音', ichikaEmpty: '当前音阶暂无匹配的高把位延伸和弦。',
+      btnStrum: '▶ 扫弦', btnArpShort: '▶ 琶音',
+      progTitle: '和弦进行循环试听器', progSub: '结合 Tab 4 拍号与 BPM 循环试听，点击「+进行」快速编排',
+      patWall: '长音音墙扫弦', patWave68: '6/8 波浪 (1-4拍)', patArp: '分解琶音 (干净)',
+      btnLoopPlay: '▶ 循环播放', btnLoopStop: '⏹ 停止播放', btnClearProg: '清空进行', quickAdd: '快捷添加：', progEmpty: '进行为空，点击上方「+进行」添加和弦。',
+      barUnit: '小节', btnChgBars: '改拍数',
+      radarTitle: 'Solo 借音雷达（稳和弦 × 破调式）', radarSub: '分析当前伴奏和弦上可借用的调外色彩音阶与半音撞音雷区',
+      radarChordLbl: '当前伴奏和弦：', radarNon7: '非 7 音音阶，默认以主音三和弦评估',
+      thCand: '候选 Solo 音阶', thAltered: '改动音', thSafe: '安全借用音', thClash: '半音撞音雷区', thRate: '评级',
+      rateSafe: '安全放晴', rateWeak: '弱拍通过', rateClash: '强摩擦', noChange: '无改动', none: '无', clashWord: '撞',
+      radarFbTitle: '借音指板实时对比', radarFbSub: '主音色=和弦音 · 特征色=安全借用 · 玫红=半音撞音',
+      dim7Title: 'vii°7 减七 / 导音解决计算器', dim7Sub: '回归当前主音的高张力戏剧性减七琶音（点击品格可试听）',
+      dimLtLbl: '① 导音减七 {c} → {r}', dimDomLbl: '② 属功能减七 {c} → {r}',
+      metroTitle: '节拍器、混响低切与 Tap Tempo', btnMetroStart: '▶ 开始节拍器', btnMetroStop: '⏹ 停止节拍器', btnTap: 'Tap 测速',
+      meterDescComp: '复拍子 {ts} 以附点四分音符 (♩.) 为一拍，呈 3+3 摇摆律动', meterDescSimple: '单拍子 {ts} 以四分音符 (♩) 为一拍',
+      reverbBusLbl: 'Web Audio 氛围总线调节（防低频泥泞）', delayBusOn: '节奏延迟反馈: 开', delayBusOff: '节奏延迟反馈: 关',
+      reverbAdviceB2: '当前调式含 ♭2（{n}），建议外部混响 HPF 设在 220–320 Hz，防止低频半音糊成一团。',
+      reverbAdviceGen: '关闭各插件内置混响，统一进同一个外部大混响总线并做低切，空间会更融洽。',
+      delayTitle: '实时延迟毫秒 (ms) 表', delaySub: '随拍号与 BPM 实时计算 · 点击「试听」用 Web Audio 反馈延迟线直接听效果',
+      thNoteVal: '音符时值', thMs: '延迟 (ms)', thHz: '频率 (Hz)', thDelayRole: '编配定位',
+      d11: '全音符 (1/1)', d11r: '超长环境尾音', d12: '二分音符 (1/2)', d12r: '宏大音墙回声', d12d: '附点二分 (1/2.)', d12dr: '慢速铺垫呼吸',
+      d14: '四分音符 (1/4)', d14rc: '★ 6/8 2:3 错拍神器', d14rs: '稳固正拍延音',
+      d14d: '附点四分 (1/4.)', d14drc: '★ 主拍潮汐推进', d14drs: '后摇错拍律动',
+      d18: '八分音符 (1/8)', d18rc: '★ 点弦颗粒闪烁', d18rs: '密集氛围补厚',
+      d18d: '附点八分 (1/8.)', d18drc: '切分流动', d18drs: '★ 后摇必杀延迟',
+      d116: '十六分 (1/16)', d116r: '短促宽度', d18t: '八分三连音 (1/8T)', d18tr: '柔和荡漾感',
+      arrTitle: '段落音色与插件分工表', arrSub: '自由增删改每个段落的小节数、和弦与音色（随曲目预设保存）', btnAddSec: '+ 添加段落',
+      thSec: '段落', thBars: '小节', thChords: '和弦 / 织体思路', thTone: '吉他音色 / 插件', thRevNote: '混响 / 延迟与备注', newSecName: '新段落',
+      checkTitle: '曲目准备清单', checkSub: '每首预设独立保存进度，支持分类新增与删除',
+      btnCopyMd: '复制歌曲摘要 (MD)', btnExportHtml: '导出本工具 HTML', btnResetChecks: '重置勾选',
+      phCheckCat: '分类 (如 编配与录制)', phCheckLbl: '新增准备事项...', btnAddCheck: '+ 添加条目', customCat: '自定义准备',
+      notesTitle: '复盘与合作笔记', notesSub: '自动保存至当前曲目预设（随 JSON 导出备份）', notesPh: '记录灵感、和朋友沟通的细节、频段分工或录制心得...',
+      themeTitle: '🎨 配色与色调自定义', themeSub: '实时预览 · 自动计算高对比文字色', btnClose: '关闭',
+      builtinThemesLbl: '内置 6 套主题预设', customThemesLbl: '我的自定义配色', colorPickersLbl: '逐项自定义颜色',
+      btnDark: '深色底', btnLight: '浅色底', btnSaveTheme: '保存为我的配色', btnResetTheme: '重置默认',
+      csTitle: '自定义音阶 / 调式', csSub: '相对于当前主音勾选 0–11 半音（主音 1 锁定），支持命名保存。', csPh: '音阶名称', btnCancel: '取消', btnApplyScale: '应用并保存音阶',
+      ctTitle: '自定义调弦编辑器 (4–8 弦 + Capo)', ctSub: '从 1 弦（最高音）到 N 弦（最低音）逐弦设置音名、八度与微调。', ctPh: '调弦名称',
+      ctAllDown: '全部降半音 (-1)', ctAllUp: '全部升半音 (+1)', ctDrop: '最低弦降全音', ctAddHigh: '+ 加高音弦', ctAddLow: '+ 加低音弦',
+      btnSaveTuning: '保存为常用调弦', btnApplyTuning: '应用到当前', capoNone: '0 (无)',
+      grpModes7: '七音调式', grpModesOther: '五声/对称/特色', grpCustom: '自定义',
+      grpTunCommon: '常用调弦', grpTunAlt: '特殊/开放/后摇/数理摇滚', grpTunMulti: '多弦与贝斯', grpTunMy: '我的自定义调弦',
+      grpPresets: '我的曲目预设',
+      roleI: '主和弦 · 全曲落脚锚点', roleDim: '不稳定减和弦 · 强混响易刺耳', rolePhryg2: '调式灵魂 ♭II · 半音摩擦张力极强',
+      rolePhrygAvoid: '展开色彩 · 避开长停收尾', roleSub7m: '顺滑回归前和弦', roleDom: '属和弦 · 强推动回主音', roleMaj: '明亮推进 / 展开', roleMin: '柔和过渡',
+      toastSaved: '已保存：{n}', toastUndid: '已撤销：{a}', toastRedid: '已重做：{a}', toastCopied: '已复制 Markdown 摘要',
+      toastHtmlExp: '已导出单文件 HTML', toastJsonExp: '已导出 JSON 备份', toastJsonImp: '导入成功', toastJsonErr: '导入失败：JSON 无效',
+      toastMinPreset: '至少保留一个预设', toastAddChord: '请先添加和弦', toastDelay: '正在试听延迟：{ms} ms', toastNoProg: '请先添加和弦',
+      actPreset: '切换/修改预设', actScale: '修改主音/音阶', actTuning: '修改调弦/Capo', actProg: '修改和弦进行',
+      actCheck: '修改准备清单', actNotes: '编辑笔记', actMeter: '修改拍号/BPM', actArr: '修改段落表', actTheme: '修改配色', actLang: '切换语言',
+      promptNewPreset: '新曲目预设名称：', promptRename: '重命名预设：', promptDel: '确定删除预设「{n}」？', promptThemeName: '输入自定义配色名称：',
+      colorFields: { bg:'界面背景色', surface:'面板/卡片色', fretboard:'指板底色', accent:'按钮主强调色', root:'主音/根音圆点', char:'特征音/七音圆点', scale:'音阶内音圆点', passing:'经过音圆点', harmonic:'调内自然泛音' },
+      themeNames: { dark_amber:'暗夜琥珀青', warm_wood:'暖木复古棚', sea_mist:'海雾后摇蓝', cyber_mili:'赛博紫霓虹', paper_light:'极简纸感浅色', okabe_ito:'高对比色盲友好' }
+    },
+    en: {
+      docTitle: 'Guitar Mode Studio · Songwriting & Fretboard Workbench',
+      appTitle: 'Guitar Mode Studio',
+      appSub: 'Any Root / Scale / 4–8 String Custom Tuning / 4-Language Real-Time Switch',
+      prefixPreset: 'Preset', prefixRoot: 'Root', prefixMode: 'Scale', prefixTuning: 'Tuning', prefixLang: 'Lang', prefixTimeSig: 'Meter',
+      btnNew: '+ New', btnSave: 'Save', btnRename: 'Rename', btnDelete: 'Delete', btnExportJson: 'Export JSON', btnImportJson: 'Import JSON',
+      btnCustomScale: 'Custom Scale', btnCustomTuning: 'Custom Tuning', btnUndo: '↶ Undo', btnRedo: '↷ Redo',
+      volLabel: 'Vol', reverbOn: 'Reverb: On', reverbOff: 'Reverb: Off', btnTheme: '🎨 Theme',
+      tab1: '1. 24-Fret & Harmonics', tab2: '2. Chords & Voicings', tab3: '3. Solo Borrow Radar', tab4: '4. Rhythm, Delay & Tone', tab5: '5. Checklist & Notes',
+      fbTitle: 'Interactive Fretboard', fbSub: 'Click any fret for real MIDI pitch · 4–8 strings & Capo · Edge-safe tooltips',
+      playScale: '▶ Play Scale', playArp: '▶ Arpeggiate Chord',
+      viewScale: 'Scale', viewChord: 'Diatonic Chord', viewHarm: 'Harmonics',
+      lblNote: 'Notes', lblInt: 'Intervals', lblDeg: 'Degrees',
+      passingOn: 'Passing Tones: On', passingOff: 'Passing Tones: Off', sevOn: '7th Tone: On', sevOff: '7th Tone: Off',
+      legRoot: 'Root', legChar: 'Characteristic / 7th', legScale: 'Scale / Triad', legPassing: 'Passing (Chromatic)', legHarm: 'In-Scale Harmonic', legClash: 'Out-of-Scale',
+      rootPosTitle: 'Root Positions (Lowest 3 Strings)', openCompatTitle: 'Open Strings & Relative Key', harmListTitle: 'In-Scale Harmonics (4/5/7/12fr)',
+      strUnit: 'Str ', fretUnit: 'fr', openStr: 'Open', inScaleHarm: 'In-scale harmonic', outScaleHarm: 'Out-of-scale harmonic',
+      diatonicTitle: 'Diatonic Chords Overview', diatonicSub: 'Auto-derived Roman numerals, triads, 7ths, power-chord safety & bass roots',
+      non7Warn: 'Current scale has {n} notes; standard 7-degree diatonic table is not available.',
+      relHint: 'Shares notes with {maj} / {min}. Anchor bass on {root} to lock the modal center.',
+      thDeg: 'Deg', thTriad: 'Triad', thSeventh: '7th', thNotes: 'Tones', thRoots: 'Bass Roots (0–12fr)', thPower: 'Power Chord', thRole: 'Function / Warning', thAct: 'Actions',
+      btnAudition: 'Play', btnHighlight: 'Show', btnAddProg: '+ Prog', banPower: 'No',
+      droneTitle: 'Open-String Drone Power Chords', droneBadge: 'Horizontal (1st Top / Bass Bottom)', droneSub: 'Scans high open strings in key and derives ambient power-chord voicings',
+      droneEmpty: 'No in-scale high open strings selected. Try FACGCE / DADGAD or edit your tuning.',
+      droneInfo: 'Active open drones: {list} (click any dot to audition single notes).',
+      ichikaTitle: 'High-Position Extended Voicings (5–17fr)', ichikaSub: 'Scans top 4 strings within ≤ 4-fret span for m9/m11/maj9/maj7#11 & clusters',
+      fltAll: 'All', fltMinor: 'm9/m11', fltMajor: 'maj7/maj9', fltCluster: 'Cluster', ichikaEmpty: 'No matching extended voicings found for this scale.',
+      btnStrum: '▶ Strum', btnArpShort: '▶ Arp',
+      progTitle: 'Chord Progression Looper', progSub: 'Loops using Tab 4 time signature & BPM · Click "+ Prog" to append',
+      patWall: 'Wall of Sound Strum', patWave68: '6/8 Wave (Beats 1-4)', patArp: 'Clean Arpeggio',
+      btnLoopPlay: '▶ Loop Play', btnLoopStop: '⏹ Stop', btnClearProg: 'Clear', quickAdd: 'Quick Add:', progEmpty: 'Empty progression. Click "+ Prog" above to add chords.',
+      barUnit: 'bars', btnChgBars: 'Bars',
+      radarTitle: 'Solo Modal Interchange Radar', radarSub: 'Suggests borrowed scales over the backing chord and flags semitone clashes',
+      radarChordLbl: 'Backing Chord:', radarNon7: 'Non-7-note scale; evaluating over tonic triad',
+      thCand: 'Candidate Solo Scale', thAltered: 'Altered', thSafe: 'Safe Borrowed', thClash: 'Semitone Clash', thRate: 'Rating',
+      rateSafe: 'Safe Lift', rateWeak: 'Passing OK', rateClash: 'High Tension', noChange: 'None', none: 'None', clashWord: ' vs ',
+      radarFbTitle: 'Borrowed Scale Fretboard Diff', radarFbSub: 'Root color=Chord · Cyan=Safe borrowed · Red=Clash',
+      dim7Title: 'vii°7 Diminished-7th Resolver', dim7Sub: 'High-tension dramatic arpeggios resolving into the root chord',
+      dimLtLbl: '① Leading-tone Dim7: {c} → {r}', dimDomLbl: '② Dominant Dim7: {c} → {r}',
+      metroTitle: 'Metronome, Reverb HPF & Tap Tempo', btnMetroStart: '▶ Start', btnMetroStop: '⏹ Stop', btnTap: 'Tap Tempo',
+      meterDescComp: 'Compound meter {ts}: dotted quarter (♩.) gets the beat (3+3 feel)', meterDescSimple: 'Simple meter {ts}: quarter note (♩) gets the beat',
+      reverbBusLbl: 'Web Audio Ambience Bus (Low-Cut Control)', delayBusOn: 'Delay Feedback: On', delayBusOff: 'Delay Feedback: Off',
+      reverbAdviceB2: 'Scale contains ♭2 ({n}). Keep reverb HPF around 220–320 Hz to prevent muddy semitone wash.',
+      reverbAdviceGen: 'Turn off internal plugin reverbs and route all guitars to one shared low-cut reverb bus.',
+      delayTitle: 'Delay Time Calculator (ms)', delaySub: 'Synced to meter & BPM · Click Play to audition real Web Audio feedback echoes',
+      thNoteVal: 'Subdivision', thMs: 'Delay (ms)', thHz: 'Freq (Hz)', thDelayRole: 'Use Case',
+      d11: 'Whole (1/1)', d11r: 'Ultra-long ambient tail', d12: 'Half (1/2)', d12r: 'Wide wall echo', d12d: 'Dotted Half (1/2.)', d12dr: 'Slow breathing pad',
+      d14: 'Quarter (1/4)', d14rc: '★ 6/8 2:3 cross-rhythm', d14rs: 'Solid on-beat echo',
+      d14d: 'Dotted Quarter (1/4.)', d14drc: '★ Main pulse swell', d14drs: 'Post-rock offset',
+      d18: 'Eighth (1/8)', d18rc: '★ Tapping shimmer', d18rs: 'Dense texture fill',
+      d18d: 'Dotted Eighth (1/8.)', d18drc: 'Syncopated flow', d18drs: '★ Classic post-rock',
+      d116: 'Sixteenth (1/16)', d116r: 'Short stereo width', d18t: 'Eighth Triplet (1/8T)', d18tr: 'Gentle ripple',
+      arrTitle: 'Song Section Tone & Plugin Guide', arrSub: 'Editable bars, chords, and tone guide (saved per preset)', btnAddSec: '+ Add Section',
+      thSec: 'Section', thBars: 'Bars', thChords: 'Chords / Texture', thTone: 'Guitar Tone / Plugin', thRevNote: 'Reverb / Delay & Notes', newSecName: 'New Section',
+      checkTitle: 'Prep Checklist', checkSub: 'Saved independently per preset',
+      btnCopyMd: 'Copy Summary (MD)', btnExportHtml: 'Export HTML', btnResetChecks: 'Reset',
+      phCheckCat: 'Category', phCheckLbl: 'Add prep item...', btnAddCheck: '+ Add', customCat: 'Custom Prep',
+      notesTitle: 'Scratchpad & Notes', notesSub: 'Auto-saved to active preset & JSON backup', notesPh: 'Write ideas, arrangement notes, or bass/piano EQ splits...',
+      themeTitle: '🎨 Theme & Colors', themeSub: 'Live preview · Auto contrast text', btnClose: 'Close',
+      builtinThemesLbl: '6 Built-in Themes', customThemesLbl: 'My Custom Themes', colorPickersLbl: 'Custom Colors',
+      btnDark: 'Dark', btnLight: 'Light', btnSaveTheme: 'Save Theme', btnResetTheme: 'Reset Default',
+      csTitle: 'Custom Scale / Mode', csSub: 'Toggle semitones 0–11 relative to root (1 locked).', csPh: 'Scale name', btnCancel: 'Cancel', btnApplyScale: 'Apply & Save',
+      ctTitle: 'Custom Tuning Editor (4–8 Strings + Capo)', ctSub: 'Edit note, octave & micro-shift from 1st (highest) to Nth (lowest) string.', ctPh: 'Tuning name',
+      ctAllDown: 'All -1 Semi', ctAllUp: 'All +1 Semi', ctDrop: 'Drop Lowest', ctAddHigh: '+ High Str', ctAddLow: '+ Low Str',
+      btnSaveTuning: 'Save Preset', btnApplyTuning: 'Apply Now', capoNone: '0 (None)',
+      grpModes7: '7-Note Modes', grpModesOther: 'Pentatonic / Symmetric', grpCustom: 'Custom',
+      grpTunCommon: 'Common Tunings', grpTunAlt: 'Alternate / Open / Post-Rock', grpTunMulti: 'Extended & Bass', grpTunMy: 'My Custom Tunings',
+      grpPresets: 'Song Presets',
+      roleI: 'Tonic · Home anchor', roleDim: 'Unstable dim · Avoid in heavy reverb', rolePhryg2: 'Modal soul ♭II · Strong tension',
+      rolePhrygAvoid: 'Wide color · Avoid resolving here', roleSub7m: 'Smooth lead-back', roleDom: 'Dominant · Strong pull home', roleMaj: 'Bright lift / move', roleMin: 'Soft transition',
+      toastSaved: 'Saved: {n}', toastUndid: 'Undid: {a}', toastRedid: 'Redid: {a}', toastCopied: 'Markdown summary copied',
+      toastHtmlExp: 'Standalone HTML exported', toastJsonExp: 'JSON backup exported', toastJsonImp: 'Import successful', toastJsonErr: 'Invalid JSON file',
+      toastMinPreset: 'Keep at least one preset', toastAddChord: 'Add chords first', toastDelay: 'Auditioning delay: {ms} ms', toastNoProg: 'Add chords first',
+      actPreset: 'Preset change', actScale: 'Root/Scale change', actTuning: 'Tuning/Capo change', actProg: 'Progression edit',
+      actCheck: 'Checklist edit', actNotes: 'Notes edit', actMeter: 'Meter/BPM change', actArr: 'Arrangement edit', actTheme: 'Theme change', actLang: 'Language change',
+      promptNewPreset: 'New preset name:', promptRename: 'Rename preset:', promptDel: 'Delete preset "{n}"?', promptThemeName: 'Custom theme name:',
+      colorFields: { bg:'Background', surface:'Surface / Card', fretboard:'Fretboard Base', accent:'UI Accent', root:'Root Dot', char:'Char / 7th Dot', scale:'Scale Dot', passing:'Passing Dot', harmonic:'Harmonic Dot' },
+      themeNames: { dark_amber:'Dark Amber/Cyan', warm_wood:'Warm Wood Studio', sea_mist:'Ocean Post-Rock', cyber_mili:'Cyber Purple', paper_light:'Minimal Paper Light', okabe_ito:'Colorblind-Safe' }
+    },
+    ja: {
+      docTitle: 'ギター旋法・作曲＆指板スタジオ · Guitar Mode Studio',
+      appTitle: 'ギター旋法・作曲＆指板スタジオ',
+      appSub: 'Guitar Mode Studio · 任意ルート / スケール / 4–8弦カスタム調弦 / 4言語対応',
+      prefixPreset: 'プリセット', prefixRoot: 'ルート', prefixMode: '旋法', prefixTuning: '調弦', prefixLang: '言語', prefixTimeSig: '拍子',
+      btnNew: '+ 新規', btnSave: '保存', btnRename: '名前変更', btnDelete: '削除', btnExportJson: 'JSON出力', btnImportJson: 'JSON読込',
+      btnCustomScale: 'カスタム音階', btnCustomTuning: 'カスタム調弦', btnUndo: '↶ 元に戻す', btnRedo: '↷ やり直し',
+      volLabel: '音量', reverbOn: 'リバーブ: ON', reverbOff: 'リバーブ: OFF', btnTheme: '🎨 配色',
+      tab1: '1. 24F指板＆ハーモニクス', tab2: '2. ダイアトニック＆ボイシング', tab3: '3. ソロ借用レーダー', tab4: '4. 拍子・ディレイ＆音色表', tab5: '5. 準備リスト＆メモ',
+      fbTitle: 'インタラクティブ指板', fbSub: 'フレットクリックで実音MIDI試聴 · 4–8弦＆カポ対応',
+      playScale: '▶ スケール再生', playArp: '▶ アルペジオ試聴',
+      viewScale: 'スケール', viewChord: 'コード', viewHarm: 'ハーモニクス',
+      lblNote: '音名', lblInt: '度数', lblDeg: 'ディグリー',
+      passingOn: '経過音: ON', passingOff: '経過音: OFF', sevOn: '7th音: ON', sevOff: '7th音: OFF',
+      legRoot: 'ルート', legChar: '特性音/7th', legScale: '構成音', legPassing: '経過音', legHarm: '調内ハーモニクス', legClash: '調外音',
+      rootPosTitle: '低音3弦のルート位置', openCompatTitle: '開放弦と平行調', harmListTitle: '調内自然ハーモニクス',
+      strUnit: '弦', fretUnit: 'F', openStr: '開放', inScaleHarm: '調内ハーモニクス', outScaleHarm: '調外ハーモニクス',
+      diatonicTitle: 'ダイアトニックコード一覧', diatonicSub: 'ローマ数字、三和音、四和音、パワーコード安全性を自動算出',
+      non7Warn: '現在は {n} 音スケールのため、標準7度コード表は表示されません。',
+      relHint: '{maj} / {min} と同じ構成音。ベースは {root} に固定すると調性感が保てます。',
+      thDeg: '度数', thTriad: '3和音', thSeventh: '7th', thNotes: '構成音', thRoots: '低音ルート (0–12F)', thPower: 'パワー', thRole: '機能 / 注意', thAct: '操作',
+      btnAudition: '試聴', btnHighlight: '指板表示', btnAddProg: '+進行', banPower: '禁',
+      droneTitle: '開放弦ドローン・パワーコード', droneBadge: '横向き (1弦上 / 低音弦下)', droneSub: '調内の高音開放弦を検出し、音壁コードを自動生成',
+      droneEmpty: '調内の高音開放弦が未選択です。FACGCE/DADGAD等もお試しください。',
+      droneInfo: '使用中の開放弦: {list}（各ドットをクリックで単音試聴）',
+      ichikaTitle: 'ハイポジション拡張コード (5–17F)', ichikaSub: '高音4弦・4F以内の m9/m11/maj9/maj7#11 を自動検出',
+      fltAll: 'すべて', fltMinor: 'm9/m11', fltMajor: 'maj7/maj9', fltCluster: 'クラスター', ichikaEmpty: '該当する拡張ボイシングがありません。',
+      btnStrum: '▶ ストローク', btnArpShort: '▶ アルペジオ',
+      progTitle: 'コード進行ルーパー', progSub: 'タブ4の拍子・BPMでループ試聴',
+      patWall: '音壁ストローク', patWave68: '6/8 ウェーブ (1-4拍)', patArp: 'クリーン・アルペジオ',
+      btnLoopPlay: '▶ ループ再生', btnLoopStop: '⏹ 停止', btnClearProg: 'クリア', quickAdd: '追加：', progEmpty: '進行が空です。「+進行」から追加してください。',
+      barUnit: '小節', btnChgBars: '小節変更',
+      radarTitle: 'ソロ・モーダルインターチェンジ レーダー', radarSub: '伴奏コード上で借用可能なスケールと半音衝突を判定',
+      radarChordLbl: '伴奏コード：', radarNon7: '非7音スケール（主和音で評価）',
+      thCand: '候補スケール', thAltered: '変更音', thSafe: '安全な借用音', thClash: '半音衝突', thRate: '評価',
+      rateSafe: '安全・開放', rateWeak: '経過音向き', rateClash: '強摩擦', noChange: 'なし', none: 'なし', clashWord: '衝突',
+      radarFbTitle: '借用スケール指板比較', radarFbSub: 'ルート色=コード音 · 水色=借用音 · 赤=衝突音',
+      dim7Title: 'vii°7 ディミニッシュ解決計算機', dim7Sub: '主和音へ劇的に解決するアルペジオ',
+      dimLtLbl: '① 導音 dim7: {c} → {r}', dimDomLbl: '② ドミナント dim7: {c} → {r}',
+      metroTitle: 'メトロノーム＆リバーブ低域カット', btnMetroStart: '▶ 開始', btnMetroStop: '⏹ 停止', btnTap: 'Tap テンポ',
+      meterDescComp: '複合拍子 {ts}：付点四分音符 (♩.) が1拍（3+3の揺れ）', meterDescSimple: '単拍子 {ts}：四分音符 (♩) が1拍',
+      reverbBusLbl: 'Web Audio 空間バス（低域濁り防止）', delayBusOn: 'ディレイ: ON', delayBusOff: 'ディレイ: OFF',
+      reverbAdviceB2: '♭2（{n}）を含むため、リバーブHPFは 220–320 Hz 推奨です。',
+      reverbAdviceGen: 'プラグイン内蔵リバーブはオフにし、共通の外部バスにまとめると自然です。',
+      delayTitle: 'ディレイタイム表 (ms)', delaySub: '拍子・BPM連動 · 「試聴」でフィードバックエコー確認',
+      thNoteVal: '音価', thMs: 'ms', thHz: 'Hz', thDelayRole: '用途',
+      d11: '全音符 (1/1)', d11r: '長いアンビエント', d12: '2分音符 (1/2)', d12r: '音壁エコー', d12d: '付点2分 (1/2.)', d12dr: 'スローな揺らぎ',
+      d14: '4分音符 (1/4)', d14rc: '★ 6/8 2:3 クロス', d14rs: '安定した拍',
+      d14d: '付点4分 (1/4.)', d14drc: '★ メインの波', d14drs: 'ポストロック定番',
+      d18: '8分音符 (1/8)', d18rc: '★ タッピング粒子', d18rs: '密度補完',
+      d18d: '付点8分 (1/8.)', d18drc: 'シンコペーション', d18drs: '★ ポストロック必殺',
+      d116: '16分 (1/16)', d116r: 'ショート幅出し', d18t: '8分3連 (1/8T)', d18tr: '柔らかな波',
+      arrTitle: 'セクション音色・プラグイン構成表', arrSub: '小節数やコード、音色メモを自由編集', btnAddSec: '+ セクション追加',
+      thSec: 'セクション', thBars: '小節', thChords: 'コード / 質感', thTone: '音色 / プラグイン', thRevNote: 'リバーブ / 備考', newSecName: '新規セクション',
+      checkTitle: '準備チェックリスト', checkSub: 'プリセットごとに保存',
+      btnCopyMd: '要約をコピー (MD)', btnExportHtml: 'HTML書出し', btnResetChecks: 'リセット',
+      phCheckCat: 'カテゴリ', phCheckLbl: '項目を追加...', btnAddCheck: '+ 追加', customCat: 'カスタム',
+      notesTitle: '作曲・制作メモ', notesSub: '自動保存＆JSONバックアップ対応', notesPh: 'アイデアや帯域分担メモ...',
+      themeTitle: '🎨 配色・テーマ設定', themeSub: 'リアルタイム反映・自動コントラスト', btnClose: '閉じる',
+      builtinThemesLbl: '内蔵6テーマ', customThemesLbl: 'カスタムテーマ', colorPickersLbl: '個別カラー設定',
+      btnDark: 'ダーク', btnLight: 'ライト', btnSaveTheme: '保存', btnResetTheme: '初期化',
+      csTitle: 'カスタム音階エディタ', csSub: 'ルートからの半音 (0–11) を選択', csPh: '音階名', btnCancel: 'キャンセル', btnApplyScale: '適用して保存',
+      ctTitle: 'カスタム調弦エディタ (4–8弦 + Capo)', ctSub: '1弦（最高音）から低音弦まで個別に設定可能', ctPh: '調弦名',
+      ctAllDown: '全弦 -1', ctAllUp: '全弦 +1', ctDrop: '最低弦Drop', ctAddHigh: '+ 高音弦', ctAddLow: '+ 低音弦',
+      btnSaveTuning: 'プリセット保存', btnApplyTuning: '今すぐ適用', capoNone: '0 (なし)',
+      grpModes7: '7音スケール', grpModesOther: 'ペンタ/特殊', grpCustom: 'カスタム',
+      grpTunCommon: '標準・定番', grpTunAlt: '変則/オープン/マスロック', grpTunMulti: '多弦・ベース', grpTunMy: 'マイ調弦',
+      grpPresets: '曲プリセット',
+      roleI: 'トニック・中心', roleDim: '不安定なdim・強リバーブ注意', rolePhryg2: '旋法の核 ♭II・強い緊張感',
+      rolePhrygAvoid: '広がり・終止は避ける', roleSub7m: '滑らかな帰還', roleDom: 'ドミナント・強い解決', roleMaj: '明るい展開', roleMin: '柔らかい推移',
+      toastSaved: '保存しました：{n}', toastUndid: '元に戻しました：{a}', toastRedid: 'やり直しました：{a}', toastCopied: 'Markdown要約をコピーしました',
+      toastHtmlExp: 'HTMLファイルを書き出しました', toastJsonExp: 'JSONを書き出しました', toastJsonImp: '読み込み完了', toastJsonErr: 'JSONエラー',
+      toastMinPreset: 'プリセットは最低1つ必要です', toastAddChord: 'コードを追加してください', toastDelay: 'ディレイ試聴：{ms} ms', toastNoProg: 'コードを追加してください',
+      actPreset: 'プリセット変更', actScale: 'ルート/音階変更', actTuning: '調弦/Capo変更', actProg: '進行編集',
+      actCheck: 'チェックリスト更新', actNotes: 'メモ編集', actMeter: '拍子/BPM変更', actArr: '構成表編集', actTheme: 'テーマ変更', actLang: '言語切替',
+      promptNewPreset: '新規プリセット名：', promptRename: 'プリセット名の変更：', promptDel: '「{n}」を削除しますか？', promptThemeName: 'テーマ名を入力：',
+      colorFields: { bg:'背景色', surface:'パネル色', fretboard:'指板色', accent:'アクセント色', root:'ルート音', char:'特性音/7th', scale:'構成音', passing:'経過音', harmonic:'ハーモニクス' },
+      themeNames: { dark_amber:'ダークアンバー', warm_wood:'ウォームウッド', sea_mist:'オーシャンブルー', cyber_mili:'サイバーパープル', paper_light:'ミニマルライト', okabe_ito:'色覚多様性対応' }
+    },
+    ko: {
+      docTitle: '기타 모드 작곡 및 지판 학습 스튜디오 · Guitar Mode Studio',
+      appTitle: '기타 모드 작곡 및 지판 학습 스튜디오',
+      appSub: 'Guitar Mode Studio · 모든 근음 / 스케일 / 4–8현 커스텀 튜닝 / 4개 국어 지원',
+      prefixPreset: '프리셋', prefixRoot: '근음', prefixMode: '스케일', prefixTuning: '튜닝', prefixLang: '언어', prefixTimeSig: '박자',
+      btnNew: '+ 새 프리셋', btnSave: '저장', btnRename: '이름 변경', btnDelete: '삭제', btnExportJson: 'JSON 내보내기', btnImportJson: 'JSON 가져오기',
+      btnCustomScale: '커스텀 스케일', btnCustomTuning: '커스텀 튜닝', btnUndo: '↶ 실행 취소', btnRedo: '↷ 다시 실행',
+      volLabel: '음량', reverbOn: '리버브: 켜짐', reverbOff: '리버브: 꺼짐', btnTheme: '🎨 테마',
+      tab1: '1. 24프렛 지판·하모닉스', tab2: '2. 다이아토닉·보이싱', tab3: '3. 솔로 차용 레이더', tab4: '4. 박자·딜레이·톤 가이드', tab5: '5. 체크리스트·메모',
+      fbTitle: '인터랙티브 지판', fbSub: '프렛 클릭으로 실제 MIDI 음정 듣기 · 4–8현 및 카포 지원',
+      playScale: '▶ 스케일 재생', playArp: '▶ 아르페지오 듣기',
+      viewScale: '스케일', viewChord: '코드', viewHarm: '하모닉스',
+      lblNote: '음이름', lblInt: '음정', lblDeg: '도수',
+      passingOn: '경과음: 켜짐', passingOff: '경과음: 꺼짐', sevOn: '7음 포함: 켜짐', sevOff: '7음 포함: 꺼짐',
+      legRoot: '근음', legChar: '특성음/7음', legScale: '구성음', legPassing: '경과음', legHarm: '조성 내 하모닉스', legClash: '조성 외 음',
+      rootPosTitle: '저음 3줄 근음 위치', openCompatTitle: '개방현 및 관계조', harmListTitle: '조성 내 자연 하모닉스',
+      strUnit: '번줄', fretUnit: 'F', openStr: '개방현', inScaleHarm: '조성 내 하모닉스', outScaleHarm: '조성 외 하모닉스',
+      diatonicTitle: '다이아토닉 코드 총정리', diatonicSub: '로마 숫자, 3화음, 7화음, 파워코드 안전도 자동 분석',
+      non7Warn: '현재 스케일은 {n}음 스케일이라 표준 7도 코드표가 지원되지 않습니다.',
+      relHint: '{maj} / {min}와 같은 음을 공유합니다. 저음을 {root}에 고정하세요.',
+      thDeg: '도수', thTriad: '3화음', thSeventh: '7화음', thNotes: '구성음', thRoots: '저음 근음 (0–12F)', thPower: '파워코드', thRole: '기능 / 주의', thAct: '동작',
+      btnAudition: '듣기', btnHighlight: '지판 표시', btnAddProg: '+진행', banPower: '금지',
+      droneTitle: '개방현 드론 파워코드', droneBadge: '가로형 (1번줄 위 / 저음줄 아래)', droneSub: '조성 내 고음 개방현을 감지해 포스트록 보이싱 생성',
+      droneEmpty: '선택된 조성 내 개방현이 없습니다. FACGCE/DADGAD를 사용해 보세요.',
+      droneInfo: '사용 중인 개방현: {list} (원 클릭 시 단음 재생)',
+      ichikaTitle: '하이 포지션 확장 코드 (5–17F)', ichikaSub: '고음 4줄·4프렛 이내 m9/m11/maj9/maj7#11 자동 탐색',
+      fltAll: '전체', fltMinor: 'm9/m11', fltMajor: 'maj7/maj9', fltCluster: '클러스터', ichikaEmpty: '일치하는 확장 코드가 없습니다.',
+      btnStrum: '▶ 스트럼', btnArpShort: '▶ 아르페지오',
+      progTitle: '코드 진행 루퍼', progSub: '탭 4 박자·BPM 기준 반복 재생',
+      patWall: '사운드월 스트럼', patWave68: '6/8 웨이브 (1-4박)', patArp: '클린 아르페지오',
+      btnLoopPlay: '▶ 반복 재생', btnLoopStop: '⏹ 정지', btnClearProg: '비우기', quickAdd: '빠른 추가:', progEmpty: '진행이 비어 있습니다.',
+      barUnit: '마디', btnChgBars: '마디 변경',
+      radarTitle: '솔로 모달 인터체인지 레이더', radarSub: '반주 코드 위에서 차용 가능한 스케일과 반음 충돌 분석',
+      radarChordLbl: '반주 코드:', radarNon7: '비7음 스케일 (토닉 기준)',
+      thCand: '후보 솔로 스케일', thAltered: '변경음', thSafe: '안전 차용음', thClash: '반음 충돌', thRate: '평가',
+      rateSafe: '안전/개방', rateWeak: '경과음 권장', rateClash: '강한 마찰', noChange: '없음', none: '없음', clashWord: '충돌',
+      radarFbTitle: '차용 스케일 지판 비교', radarFbSub: '근음색=코드음 · 청록=차용음 · 적색=충돌',
+      dim7Title: 'vii°7 디미니쉬드 해결 계산기', dim7Sub: '으뜸화음으로 극적으로 해결되는 아르페지오',
+      dimLtLbl: '① 이끔음 dim7: {c} → {r}', dimDomLbl: '② 도미넌트 dim7: {c} → {r}',
+      metroTitle: '메트로놈 및 리버브 로우컷', btnMetroStart: '▶ 시작', btnMetroStop: '⏹ 정지', btnTap: 'Tap 템포',
+      meterDescComp: '복합박자 {ts}: 점4분음표(♩.)가 1박 (3+3 리듬)', meterDescSimple: '단순박자 {ts}: 4분음표(♩)가 1박',
+      reverbBusLbl: 'Web Audio 공간 버스 (저역 뭉침 방지)', delayBusOn: '딜레이: 켜짐', delayBusOff: '딜레이: 꺼짐',
+      reverbAdviceB2: '♭2({n})가 있어 리버브 HPF를 220–320 Hz로 권장합니다.',
+      reverbAdviceGen: '플러그인 내장 리버브를 끄고 공용 외부 리버브 버스를 사용하세요.',
+      delayTitle: '딜레이 타임 계산기 (ms)', delaySub: '박자·BPM 연동 · 재생으로 피드백 에코 미리듣기',
+      thNoteVal: '음표 단위', thMs: 'ms', thHz: 'Hz', thDelayRole: '용도',
+      d11: '온음표 (1/1)', d11r: '초장기 앰비언트', d12: '2분음표 (1/2)', d12r: '사운드월 에코', d12d: '점2분 (1/2.)', d12dr: '느린 호흡 패드',
+      d14: '4분음표 (1/4)', d14rc: '★ 6/8 2:3 교차리듬', d14rs: '정박 에코',
+      d14d: '점4분 (1/4.)', d14drc: '★ 메인 파동', d14drs: '포스트록 기본',
+      d18: '8분음표 (1/8)', d18rc: '★ 태핑 반짝임', d18rs: '밀도 보강',
+      d18d: '점8분 (1/8.)', d18drc: '싱코페이션', d18drs: '★ 포스트록 핵심',
+      d116: '16분 (1/16)', d116r: '짧은 입체감', d18t: '8분 3연음 (1/8T)', d18tr: '부드러운 출렁임',
+      arrTitle: '곡 구간별 톤·플러그인 가이드', arrSub: '마디, 코드, 톤 메모 자유 편집', btnAddSec: '+ 구간 추가',
+      thSec: '구간', thBars: '마디', thChords: '코드 / 질감', thTone: '기타 톤 / 플러그인', thRevNote: '리버브 / 메모', newSecName: '새 구간',
+      checkTitle: '준비 체크리스트', checkSub: '프리셋별 개별 저장',
+      btnCopyMd: '요약 복사 (MD)', btnExportHtml: 'HTML 내보내기', btnResetChecks: '초기화',
+      phCheckCat: '카테고리', phCheckLbl: '항목 추가...', btnAddCheck: '+ 추가', customCat: '사용자 항목',
+      notesTitle: '작업 메모', notesSub: '자동 저장 및 JSON 백업 지원', notesPh: '아이디어와 믹싱 분배 메모...',
+      themeTitle: '🎨 테마 및 색상 설정', themeSub: '실시간 반영 · 자동 대비 텍스트', btnClose: '닫기',
+      builtinThemesLbl: '기본 6개 테마', customThemesLbl: '내 커스텀 테마', colorPickersLbl: '개별 색상',
+      btnDark: '다크', btnLight: '라이트', btnSaveTheme: '저장', btnResetTheme: '초기화',
+      csTitle: '커스텀 스케일 편집', csSub: '근음 대비 반음(0–11) 선택', csPh: '스케일 이름', btnCancel: '취소', btnApplyScale: '적용 및 저장',
+      ctTitle: '커스텀 튜닝 편집기 (4–8현 + Capo)', ctSub: '1번줄(최고음)부터 저음줄까지 개별 설정', ctPh: '튜닝 이름',
+      ctAllDown: '전체 -1', ctAllUp: '전체 +1', ctDrop: '최저음 Drop', ctAddHigh: '+ 고음줄', ctAddLow: '+ 저음줄',
+      btnSaveTuning: '프리셋 저장', btnApplyTuning: '즉시 적용', capoNone: '0 (없음)',
+      grpModes7: '7음 스케일', grpModesOther: '펜타/특수', grpCustom: '커스텀',
+      grpTunCommon: '일반 튜닝', grpTunAlt: '오픈/포스트록/매스록', grpTunMulti: '다현/베이스', grpTunMy: '내 커스텀 튜닝',
+      grpPresets: '곡 프리셋',
+      roleI: '토닉·중심', roleDim: '불안정 dim·강한 리버브 주의', rolePhryg2: '모드 핵심 ♭II·강한 긴장감',
+      rolePhrygAvoid: '넓은 색채·종지 회피', roleSub7m: '부드러운 복귀', roleDom: '도미넌트·강한 해결', roleMaj: '밝은 전개', roleMin: '부드러운 전환',
+      toastSaved: '저장됨: {n}', toastUndid: '실행 취소: {a}', toastRedid: '다시 실행: {a}', toastCopied: 'Markdown 요약 복사됨',
+      toastHtmlExp: 'HTML 파일 내보내기 완료', toastJsonExp: 'JSON 백업 완료', toastJsonImp: '가져오기 성공', toastJsonErr: 'JSON 오류',
+      toastMinPreset: '최소 1개의 프리셋이 필요합니다', toastAddChord: '코드를 먼저 추가하세요', toastDelay: '딜레이 듣기: {ms} ms', toastNoProg: '코드를 먼저 추가하세요',
+      actPreset: '프리셋 변경', actScale: '근음/스케일 변경', actTuning: '튜닝/Capo 변경', actProg: '진행 편집',
+      actCheck: '체크리스트 수정', actNotes: '메모 편집', actMeter: '박자/BPM 변경', actArr: '구간표 수정', actTheme: '테마 변경', actLang: '언어 변경',
+      promptNewPreset: '새 프리셋 이름:', promptRename: '프리셋 이름 변경:', promptDel: '"{n}" 프리셋을 삭제할까요?', promptThemeName: '테마 이름 입력:',
+      colorFields: { bg:'배경색', surface:'패널색', fretboard:'지판색', accent:'강조색', root:'근음', char:'특성음/7음', scale:'구성음', passing:'경과음', harmonic:'하모닉스' },
+      themeNames: { dark_amber:'다크 앰버', warm_wood:'웜 우드 스튜디오', sea_mist:'오션 포스트록', cyber_mili:'사이버 퍼플', paper_light:'미니멀 라이트', okabe_ito:'색각 친화' }
+    }
+  };
+
+  function t(key, vars = {}) {
+    const dict = I18N[state.lang] || I18N.zh;
+    let val = dict[key] ?? I18N.zh[key] ?? key;
+    if (typeof val === 'string') {
+      Object.entries(vars).forEach(([k, v]) => { val = val.replaceAll(`{${k}}`, v); });
+    }
+    return val;
+  }
+
+  // =========================================================================
+  // 2. CONSTANTS: NOTES, THEMES, MODES, 4–8 STRING TUNINGS, PRESETS
+  // =========================================================================
+  const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  const INTERVAL_LABELS = ['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
+  const INLAY_SINGLE = new Set([3,5,7,9,15,17,19,21]);
+  const INLAY_DOUBLE = new Set([12,24]);
+
+  const BUILTIN_THEMES = [
+    { id: 'dark_amber', isLight: false, colors: { bg:'#0d1117', surface:'#161b22', fretboard:'#11161d', accent:'#f59e0b', root:'#f59e0b', char:'#22d3ee', scale:'#3b82f6', harmonic:'#10b981', passing:'#a855f7' } },
+    { id: 'warm_wood', isLight: false, colors: { bg:'#16110d', surface:'#221a14', fretboard:'#2a1e16', accent:'#eab308', root:'#f97316', char:'#eab308', scale:'#c89f74', harmonic:'#84cc16', passing:'#c084fc' } },
+    { id: 'sea_mist', isLight: false, colors: { bg:'#0b1320', surface:'#132033', fretboard:'#0f1928', accent:'#38bdf8', root:'#38bdf8', char:'#f472b6', scale:'#60a5fa', harmonic:'#34d399', passing:'#a78bfa' } },
+    { id: 'cyber_mili', isLight: false, colors: { bg:'#110c1c', surface:'#1c142d', fretboard:'#150f24', accent:'#ec4899', root:'#ec4899', char:'#00f5d4', scale:'#818cf8', harmonic:'#a3e635', passing:'#fbbf24' } },
+    { id: 'paper_light', isLight: true, colors: { bg:'#f4f1ea', surface:'#ffffff', fretboard:'#ebe6dc', accent:'#d97706', root:'#d97706', char:'#0284c7', scale:'#2563eb', harmonic:'#059669', passing:'#7c3aed' } },
+    { id: 'okabe_ito', isLight: false, colors: { bg:'#101214', surface:'#191c20', fretboard:'#121518', accent:'#e69f00', root:'#e69f00', char:'#56b4e9', scale:'#0072b2', harmonic:'#009e73', passing:'#cc79a7' } }
+  ];
+
+  const MODES = [
+    { id:'phrygian', group:'7', intervals:[0,1,3,5,7,8,10], chars:[1], relOffset:-4, name:{zh:'Phrygian (弗里吉亚)',en:'Phrygian',ja:'フリジアン (Phrygian)',ko:'프리지안 (Phrygian)'} },
+    { id:'dorian', group:'7', intervals:[0,2,3,5,7,9,10], chars:[9], relOffset:-2, name:{zh:'Dorian (多利亚)',en:'Dorian',ja:'ドリアン (Dorian)',ko:'도리안 (Dorian)'} },
+    { id:'aeolian', group:'7', intervals:[0,2,3,5,7,8,10], chars:[8], relOffset:3, name:{zh:'Aeolian (自然小调)',en:'Aeolian (Natural Minor)',ja:'エオリアン (自然短音階)',ko:'에올리안 (자연단음계)'} },
+    { id:'ionian', group:'7', intervals:[0,2,4,5,7,9,11], chars:[5,11], relOffset:0, name:{zh:'Ionian (自然大调)',en:'Ionian (Major)',ja:'イオニアン (長音階)',ko:'아이오니안 (장음계)'} },
+    { id:'lydian', group:'7', intervals:[0,2,4,6,7,9,11], chars:[6], relOffset:-5, name:{zh:'Lydian (利迪亚)',en:'Lydian',ja:'リディアン (Lydian)',ko:'리디안 (Lydian)'} },
+    { id:'mixolydian', group:'7', intervals:[0,2,4,5,7,9,10], chars:[10], relOffset:-7, name:{zh:'Mixolydian (混合利迪亚)',en:'Mixolydian',ja:'ミクソリディアン',ko:'믹솔리디안'} },
+    { id:'locrian', group:'7', intervals:[0,1,3,5,6,8,10], chars:[1,6], relOffset:1, name:{zh:'Locrian (洛克里亚)',en:'Locrian',ja:'ロクリアン',ko:'로크리안'} },
+    { id:'harmonic_minor', group:'7', intervals:[0,2,3,5,7,8,11], chars:[11], relOffset:null, name:{zh:'Harmonic Minor (和声小调)',en:'Harmonic Minor',ja:'ハーモニックマイナー',ko:'하모닉 마이너'} },
+    { id:'melodic_minor', group:'7', intervals:[0,2,3,5,7,9,11], chars:[9,11], relOffset:null, name:{zh:'Melodic Minor (旋律小调)',en:'Melodic Minor',ja:'メロディックマイナー',ko:'멜로딕 마이너'} },
+    { id:'phrygian_dom', group:'7', intervals:[0,1,4,5,7,8,10], chars:[1,4], relOffset:null, name:{zh:'Phrygian Dominant (弗里吉亚属)',en:'Phrygian Dominant',ja:'フリジアンドミナント',ko:'프리지안 도미넌트'} },
+    { id:'minor_pent', group:'o', intervals:[0,3,5,7,10], chars:[], relOffset:null, name:{zh:'Minor Pentatonic (小调五声)',en:'Minor Pentatonic',ja:'マイナーペンタトニック',ko:'마이너 펜타토닉'} },
+    { id:'major_pent', group:'o', intervals:[0,2,4,7,9], chars:[], relOffset:null, name:{zh:'Major Pentatonic (大调五声)',en:'Major Pentatonic',ja:'メジャーペンタトニック',ko:'메이저 펜타토닉'} },
+    { id:'blues', group:'o', intervals:[0,3,5,6,7,10], chars:[6], relOffset:null, name:{zh:'Blues (蓝调音阶)',en:'Blues Scale',ja:'ブルーススケール',ko:'블루스 스케일'} },
+    { id:'in_sen', group:'o', intervals:[0,1,5,7,10], chars:[1], relOffset:null, name:{zh:'In Sen (阴旋法)',en:'In Sen',ja:'陰旋法 (In Sen)',ko:'인센 음계 (In Sen)'} },
+    { id:'hirajoshi', group:'o', intervals:[0,2,3,7,8], chars:[8], relOffset:null, name:{zh:'Hirajoshi (平调子)',en:'Hirajoshi',ja:'平調子 (Hirajoshi)',ko:'히라조시'} },
+    { id:'whole_tone', group:'o', intervals:[0,2,4,6,8,10], chars:[6,8], relOffset:null, name:{zh:'Whole Tone (全音阶)',en:'Whole Tone',ja:'ホールトーン',ko:'홀톤 스케일'} }
+  ];
+
+  // Built-in tunings: 4–8 strings (ordered 1st highest -> Nth lowest)
+  const BUILTIN_TUNINGS = [
+    { id:'standard', group:'c', midi:[64,59,55,50,45,40], name:{zh:'标准 (E-A-D-G-B-e)',en:'Standard (E-A-D-G-B-e)',ja:'スタンダード (E-A-D-G-B-e)',ko:'스탠다드 (E-A-D-G-B-e)'} },
+    { id:'drop_d', group:'c', midi:[64,59,55,50,45,38], name:{zh:'Drop D (D-A-D-G-B-e)',en:'Drop D (D-A-D-G-B-e)',ja:'Drop D',ko:'Drop D'} },
+    { id:'eb_std', group:'c', midi:[63,58,54,49,44,39], name:{zh:'降半音 Eb Standard',en:'Eb Standard',ja:'半音下げ Eb Standard',ko:'반음 내림 Eb Standard'} },
+    { id:'d_std', group:'c', midi:[62,57,53,48,43,38], name:{zh:'降全音 D Standard',en:'D Standard',ja:'全音下げ D Standard',ko:'온음 내림 D Standard'} },
+    { id:'drop_cs', group:'c', midi:[63,58,54,49,44,37], name:{zh:'Drop C#',en:'Drop C#',ja:'Drop C#',ko:'Drop C#'} },
+    { id:'dadgad', group:'a', midi:[62,57,55,50,45,38], name:{zh:'DADGAD',en:'DADGAD',ja:'DADGAD',ko:'DADGAD'} },
+    { id:'facgce', group:'a', midi:[64,60,55,48,45,41], name:{zh:'FACGCE (Ichika/数理)',en:'FACGCE (Math Rock)',ja:'FACGCE (マスロック)',ko:'FACGCE (매스록)'} },
+    { id:'4_bass', group:'m', midi:[43,38,33,28], name:{zh:'4弦贝斯 (E-A-D-G)',en:'4-Str Bass (E-A-D-G)',ja:'4弦ベース (E-A-D-G)',ko:'4현 베이스 (E-A-D-G)'} },
+    { id:'5_bass', group:'m', midi:[43,38,33,28,23], name:{zh:'5弦贝斯 (B-E-A-D-G)',en:'5-Str Bass (B-E-A-D-G)',ja:'5弦ベース (B-E-A-D-G)',ko:'5현 베이스 (B-E-A-D-G)'} },
+    { id:'7_std', group:'m', midi:[64,59,55,50,45,40,35], name:{zh:'7弦标准 (B-E-A-D-G-B-e)',en:'7-Str Standard',ja:'7弦スタンダード',ko:'7현 스탠다드'} },
+    { id:'7_drop_a', group:'m', midi:[64,59,55,50,45,40,33], name:{zh:'7弦 Drop A',en:'7-Str Drop A',ja:'7弦 Drop A',ko:'7현 Drop A'} },
+    { id:'8_std', group:'m', midi:[64,59,55,50,45,40,35,30], name:{zh:'8弦标准 (F#-B-E-A-D-G-B-e)',en:'8-Str Standard',ja:'8弦スタンダード',ko:'8현 스탠다드'} }
+  ];
+
+  const ROMAN_BASE = ['I','II','III','IV','V','VI','VII'];
+  const MAJOR_INTERVALS = [0,2,4,5,7,9,11];
+
+  function defaultPresets() {
+    return [
+      {
+        id: 'preset_mili_cs_phrygian',
+        nameKey: 'preset_mili',
+        name: 'C# Phrygian · Mili 风格合作曲',
+        root: 1, modeId: 'phrygian', customIntervals: [0,1,3,5,7,8,10], customName: 'Custom',
+        tuningId: 'standard', capo: 0, useFlats: false, timeSig: '6/8', bpm: 66,
+        progression: [
+          { name:'C#m7', midi:[49,56,61,64,71], bars:2, label:'i · C#m7' },
+          { name:'D6/9', midi:[50,57,62,59,64], bars:2, label:'♭II · D6/9' },
+          { name:'E5', midi:[52,59,64,71,76], bars:2, label:'♭III · E5' },
+          { name:'Asus2', midi:[45,52,57,59,64], bars:1, label:'♭VI · Asus2' },
+          { name:'E/G#', midi:[44,52,56,59,64], bars:1, label:'v · E/G#' }
+        ],
+        arrangements: [
+          { name:'Intro / Verse', bars:16, chords:'C#m11 / Dmaj7#11 / Amaj9 · Tapping + 7fr Harmonics', tone:'MixWave MGF Clean', reverb:'Shared HPF Reverb + 1/8 Delay' },
+          { name:'Pre-Chorus', bars:8, chords:'C#m7 → Bsus4 → Asus2 → E/G#', tone:'Nolly Crunch (Low Gain)', reverb:'HPF Reverb + ♩. Delay' },
+          { name:'Chorus / Wall', bars:16, chords:'C#m7(2) → D6/9(2) → E5(2) → Asus2(1) → E/G#(1)', tone:'Dual-track Nolly (+ subtle Misha)', reverb:'HPF 240Hz' },
+          { name:'Solo', bars:8, chords:'Dorian (D#/A#), Blues G, Bar 8 G#dim7', tone:'Archetype: Mateus Asato Lead', reverb:'♩. or 1/4 cross-rhythm delay' }
+        ],
+        checklist: [
+          { id:'c1', category:'Align', label:'Confirm pure C# Phrygian tonic center', sub:'Avoid drifting to A Major / F# Minor', checked:false },
+          { id:'c2', category:'Align', label:'Lock 6/8 BPM (♩. = 58–72) & song structure', sub:'', checked:false },
+          { id:'c3', category:'Guitar', label:'Practice Ichika high-pos tapping & 4/7fr harmonics', sub:'Avoid 3rd open G, G#dim & G#5', checked:false },
+          { id:'c4', category:'DAW', label:'Turn off plugin reverbs; route to shared HPF reverb bus', sub:'', checked:false },
+          { id:'c5', category:'Record', label:'Demo with Nolly, then layer MGF & Asato lead', sub:'', checked:false }
+        ],
+        notes: 'Reference: Mili "Skin-Deep Comedy" & "Compass". Diatonic backing chords + modal-interchange solo.'
+      },
+      {
+        id: 'preset_e_dorian', name: 'E Dorian · Cool Post-Rock',
+        root: 4, modeId: 'dorian', customIntervals:[0,2,3,5,7,9,10], customName:'Custom',
+        tuningId:'standard', capo:0, useFlats:false, timeSig:'4/4', bpm:112,
+        progression: [
+          { name:'Em7', midi:[40,47,52,55,59], bars:2, label:'i · Em7' },
+          { name:'A7', midi:[45,52,55,61,64], bars:2, label:'IV · A7' },
+          { name:'Bm7', midi:[47,54,57,62,66], bars:2, label:'v · Bm7' },
+          { name:'Gmaj7', midi:[43,50,54,59,62], bars:2, label:'♭III · Gmaj7' }
+        ],
+        arrangements: [{ name:'Intro', bars:8, chords:'Em7 - A7 (highlight C#)', tone:'Clean + Chorus', reverb:'1/8. Dotted Delay' }],
+        checklist: [{ id:'ed1', category:'Guitar', label:'Highlight major IV (A) Dorian lift', sub:'', checked:false }],
+        notes: 'Cool post-rock framework in E Dorian.'
+      },
+      {
+        id: 'preset_fs_lydian', name: 'F# Lydian · Math Rock',
+        root: 6, modeId: 'lydian', customIntervals:[0,2,4,6,7,9,11], customName:'Custom',
+        tuningId:'facgce', capo:0, useFlats:false, timeSig:'4/4', bpm:126,
+        progression: [
+          { name:'F#maj7', midi:[42,49,53,58,61], bars:2, label:'I · F#maj7' },
+          { name:'G#', midi:[44,51,56,60,63], bars:2, label:'II · G#' }
+        ],
+        arrangements: [{ name:'Main Riff', bars:8, chords:'F#maj7 - G# tapping', tone:'Compressed Clean', reverb:'Short bright plate' }],
+        checklist: [{ id:'fl1', category:'Guitar', label:'Tune to FACGCE open tuning', sub:'', checked:false }],
+        notes: 'Dreamy F# Lydian math-rock tapping.'
+      },
+      {
+        id: 'preset_a_harm', name: 'A Harmonic Minor · Dark Waltz',
+        root: 9, modeId: 'harmonic_minor', customIntervals:[0,2,3,5,7,8,11], customName:'Custom',
+        tuningId:'standard', capo:0, useFlats:false, timeSig:'3/4', bpm:96,
+        progression: [
+          { name:'Am', midi:[45,52,57,60,64], bars:2, label:'i · Am' },
+          { name:'F', midi:[41,48,53,57,60], bars:2, label:'♭VI · F' },
+          { name:'E7', midi:[40,47,52,56,62], bars:2, label:'V7 · E7' },
+          { name:'Am', midi:[45,52,57,60,64], bars:2, label:'i · Am' }
+        ],
+        arrangements: [{ name:'Waltz Verse', bars:16, chords:'3/4 waltz highlighting G# leading tone', tone:'Vintage Edge-of-Breakup', reverb:'Hall Reverb' }],
+        checklist: [{ id:'ah1', category:'Guitar', label:'Practice G#dim7 arpeggio into Am', sub:'', checked:false }],
+        notes: 'Classic dark waltz in A Harmonic Minor.'
+      }
+    ];
+  }
+
+  // =========================================================================
+  // 3. STATE, STORAGE & GLOBAL UNDO / REDO (Ctrl+Z / Ctrl+Y)
+  // =========================================================================
+  const STORAGE_KEY = 'guitar_mode_studio_v3';
+  const MAX_HISTORY = 60;
+  const undoStack = [];
+  const redoStack = [];
+
+  const state = {
+    lang: 'zh',
+    presets: [],
+    activePresetId: null,
+    customTunings: [],
+    customThemes: [],
+    theme: JSON.parse(JSON.stringify(BUILTIN_THEMES[0])),
+    fbView: 'scale',
+    fbRange: '0-24',
+    fbLabel: 'note',
+    showPassing: false,
+    include7th: true,
+    overlayScaleId: 'active',
+    selectedChordDeg: 0,
+    droneActiveIdx: [0, 1],
+    ichikaFilter: 'all',
+    radarChordDeg: 0,
+    radarCandidateId: 'dorian',
+    radarRange: '0-15',
+    masterVol: 0.65,
+    ambienceOn: true,
+    reverbHpf: 240,
+    delayBusOn: false,
+    editingTuningMidi: [],
+    editingCapo: 0
+  };
+
+  function captureSnapshot() {
+    return JSON.stringify({
+      lang: state.lang,
+      presets: state.presets,
+      activePresetId: state.activePresetId,
+      customTunings: state.customTunings,
+      customThemes: state.customThemes,
+      theme: state.theme
+    });
+  }
+
+  function pushHistory(actionKey) {
+    undoStack.push({ snap: captureSnapshot(), actionKey });
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.length = 0;
+    updateHistoryButtons();
+  }
+
+  function applySnapshot(snapStr) {
+    const d = JSON.parse(snapStr);
+    state.lang = d.lang || 'zh';
+    state.presets = d.presets;
+    state.activePresetId = d.activePresetId;
+    state.customTunings = d.customTunings || [];
+    state.customThemes = d.customThemes || [];
+    state.theme = d.theme;
+    applyTheme(state.theme);
+    saveStorage();
+    renderAll();
+  }
+
+  function performUndo() {
+    if (!undoStack.length) return;
+    const item = undoStack.pop();
+    redoStack.push({ snap: captureSnapshot(), actionKey: item.actionKey });
+    applySnapshot(item.snap);
+    updateHistoryButtons();
+    showToast(t('toastUndid', { a: t(item.actionKey) }));
+  }
+
+  function performRedo() {
+    if (!redoStack.length) return;
+    const item = redoStack.pop();
+    undoStack.push({ snap: captureSnapshot(), actionKey: item.actionKey });
+    applySnapshot(item.snap);
+    updateHistoryButtons();
+    showToast(t('toastRedid', { a: t(item.actionKey) }));
+  }
+
+  function updateHistoryButtons() {
+    const u = document.getElementById('btnUndo');
+    const r = document.getElementById('btnRedo');
+    u.disabled = !undoStack.length;
+    r.disabled = !redoStack.length;
+    u.textContent = `${t('btnUndo')}${undoStack.length ? ` (${undoStack.length})` : ''}`;
+    r.textContent = `${t('btnRedo')}${redoStack.length ? ` (${redoStack.length})` : ''}`;
+    u.title = undoStack.length ? `${t(undoStack[undoStack.length - 1].actionKey)} (Ctrl+Z)` : 'Ctrl+Z';
+    r.title = redoStack.length ? `${t(redoStack[redoStack.length - 1].actionKey)} (Ctrl+Y)` : 'Ctrl+Y';
+  }
+
+  function loadStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.lang && I18N[d.lang]) state.lang = d.lang;
+        if (Array.isArray(d.presets) && d.presets.length) state.presets = d.presets;
+        if (d.activePresetId) state.activePresetId = d.activePresetId;
+        if (Array.isArray(d.customTunings)) state.customTunings = d.customTunings;
+        if (Array.isArray(d.customThemes)) state.customThemes = d.customThemes;
+        if (d.theme && d.theme.colors) state.theme = d.theme;
+      }
+    } catch (e) { console.warn('Storage fallback:', e); }
+    if (!state.presets.length) state.presets = defaultPresets();
+    if (!state.presets.some(p => p.id === state.activePresetId)) state.activePresetId = state.presets[0].id;
+    applyTheme(state.theme);
+  }
+
+  function saveStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        lang: state.lang,
+        presets: state.presets,
+        activePresetId: state.activePresetId,
+        customTunings: state.customTunings,
+        customThemes: state.customThemes,
+        theme: state.theme
+      }));
+    } catch (e) { console.warn('Storage save failed:', e); }
+  }
+
+  function getPreset() { return state.presets.find(p => p.id === state.activePresetId) || state.presets[0]; }
+  function getModeName(m) { return typeof m.name === 'object' ? (m.name[state.lang] || m.name.zh) : m.name; }
+  function getTuningName(tn) { return typeof tn.name === 'object' ? (tn.name[state.lang] || tn.name.zh) : tn.name; }
+  function getAllTunings() { return [...BUILTIN_TUNINGS, ...state.customTunings.map(x => ({ ...x, group: 'my' }))]; }
+  function getTuning() { return getAllTunings().find(x => x.id === getPreset().tuningId) || BUILTIN_TUNINGS[0]; }
+  function getActiveMode() {
+    const p = getPreset();
+    if (p.modeId === 'custom') {
+      return { id:'custom', name: p.customName || t('grpCustom'), group:'custom', intervals: p.customIntervals?.length ? p.customIntervals : [0,3,5,7,10], chars:[], relOffset:null };
+    }
+    return MODES.find(m => m.id === p.modeId) || MODES[0];
+  }
+
+  // =========================================================================
+  // 4. COLOR ENGINE & THEME DRAWER
+  // =========================================================================
+  function hexToRgb(hex) {
+    const c = String(hex || '').replace('#','').trim();
+    if (c.length === 3) return [parseInt(c[0]+c[0],16), parseInt(c[1]+c[1],16), parseInt(c[2]+c[2],16)];
+    if (c.length !== 6) return [128,128,128];
+    return [parseInt(c.slice(0,2),16), parseInt(c.slice(2,4),16), parseInt(c.slice(4,6),16)];
+  }
+  function autoContrastText(hex) {
+    const [r,g,b] = hexToRgb(hex).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.36 ? '#0b0f17' : '#ffffff';
+  }
+  function mixHex(h1, h2, f) {
+    const a = hexToRgb(h1), b = hexToRgb(h2);
+    return '#' + a.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (b[i] - v) * f))).toString(16).padStart(2, '0')).join('');
+  }
+  function isValidHex(h) { return /^#[0-9a-fA-F]{6}$/.test(String(h || '').trim()); }
+
+  function applyTheme(themeObj) {
+    const c = themeObj.colors, isLight = !!themeObj.isLight, r = document.documentElement;
+    r.style.colorScheme = isLight ? 'light' : 'dark';
+    r.style.setProperty('--bg', c.bg);
+    r.style.setProperty('--surface', c.surface);
+    r.style.setProperty('--surface-2', isLight ? mixHex(c.surface, '#000000', 0.04) : mixHex(c.surface, '#ffffff', 0.05));
+    r.style.setProperty('--surface-elevated', isLight ? mixHex(c.surface, '#000000', 0.02) : mixHex(c.surface, '#ffffff', 0.09));
+    r.style.setProperty('--border', isLight ? mixHex(c.surface, '#000000', 0.14) : mixHex(c.surface, '#ffffff', 0.14));
+    r.style.setProperty('--border-strong', isLight ? mixHex(c.surface, '#000000', 0.25) : mixHex(c.surface, '#ffffff', 0.25));
+    r.style.setProperty('--text', isLight ? '#1f2937' : '#e6edf3');
+    r.style.setProperty('--text-muted', isLight ? '#4b5563' : '#94a3b8');
+    r.style.setProperty('--text-dim', isLight ? '#6b7280' : '#64748b');
+    r.style.setProperty('--accent', c.accent); r.style.setProperty('--accent-text', autoContrastText(c.accent));
+    r.style.setProperty('--fretboard-bg', c.fretboard);
+    r.style.setProperty('--fret-wire', isLight ? mixHex(c.fretboard, '#000000', 0.22) : mixHex(c.fretboard, '#ffffff', 0.2));
+    r.style.setProperty('--note-root', c.root); r.style.setProperty('--note-root-text', autoContrastText(c.root));
+    r.style.setProperty('--note-char', c.char); r.style.setProperty('--note-char-text', autoContrastText(c.char));
+    r.style.setProperty('--note-scale', c.scale); r.style.setProperty('--note-scale-text', autoContrastText(c.scale));
+    r.style.setProperty('--note-harmonic', c.harmonic); r.style.setProperty('--note-harmonic-text', autoContrastText(c.harmonic));
+    r.style.setProperty('--note-passing', c.passing); r.style.setProperty('--note-passing-text', autoContrastText(c.passing));
+  }
+
+  function renderThemeDrawer() {
+    const tn = t('themeNames');
+    const bGrid = document.getElementById('builtinThemesGrid');
+    bGrid.innerHTML = BUILTIN_THEMES.map(th => `
+      <button class="theme-chip ${state.theme.id === th.id ? 'active' : ''}" data-bt="${th.id}">
+        <span style="font-size:12px;font-weight:700">${tn[th.id] || th.id}</span>
+        <span class="theme-swatches">
+          <i class="theme-swatch" style="background:${th.colors.bg}"></i>
+          <i class="theme-swatch" style="background:${th.colors.root}"></i>
+          <i class="theme-swatch" style="background:${th.colors.char}"></i>
+          <i class="theme-swatch" style="background:${th.colors.scale}"></i>
+          <i class="theme-swatch" style="background:${th.colors.harmonic}"></i>
+        </span>
+      </button>
+    `).join('');
+    bGrid.querySelectorAll('[data-bt]').forEach(b => {
+      b.onclick = () => {
+        pushHistory('actTheme');
+        state.theme = JSON.parse(JSON.stringify(BUILTIN_THEMES.find(x => x.id === b.dataset.bt)));
+        applyTheme(state.theme); saveStorage(); renderThemeDrawer();
+      };
+    });
+
+    const cWrap = document.getElementById('customThemesWrap'), cGrid = document.getElementById('customThemesGrid');
+    if (state.customThemes.length) {
+      cWrap.style.display = 'block';
+      cGrid.innerHTML = state.customThemes.map(th => `
+        <div class="theme-chip ${state.theme.id === th.id ? 'active' : ''}" data-ct="${th.id}">
+          <div style="display:flex;width:100%;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;font-weight:700">${escapeHtml(th.name)}</span>
+            <button class="xs danger" data-ctdel="${th.id}">×</button>
+          </div>
+          <span class="theme-swatches">
+            <i class="theme-swatch" style="background:${th.colors.bg}"></i>
+            <i class="theme-swatch" style="background:${th.colors.root}"></i>
+            <i class="theme-swatch" style="background:${th.colors.char}"></i>
+          </span>
+        </div>
+      `).join('');
+      cGrid.querySelectorAll('[data-ct]').forEach(el => {
+        el.onclick = e => {
+          if (e.target.closest('[data-ctdel]')) return;
+          pushHistory('actTheme');
+          state.theme = JSON.parse(JSON.stringify(state.customThemes.find(x => x.id === el.dataset.ct)));
+          applyTheme(state.theme); saveStorage(); renderThemeDrawer();
+        };
+      });
+      cGrid.querySelectorAll('[data-ctdel]').forEach(b => {
+        b.onclick = e => {
+          e.stopPropagation(); pushHistory('actTheme');
+          state.customThemes = state.customThemes.filter(x => x.id !== b.dataset.ctdel);
+          saveStorage(); renderThemeDrawer();
+        };
+      });
+    } else cWrap.style.display = 'none';
+
+    document.getElementById('btnThemeDark').classList.toggle('active', !state.theme.isLight);
+    document.getElementById('btnThemeLight').classList.toggle('active', !!state.theme.isLight);
+
+    const cf = t('colorFields');
+    const list = document.getElementById('colorPickersList');
+    list.innerHTML = Object.keys(cf).map(k => `
+      <div class="color-row">
+        <span style="font-size:12.5px">${cf[k]}</span>
+        <div class="color-row-controls">
+          <input type="color" data-ckey="${k}" value="${state.theme.colors[k]}">
+          <input type="text" data-chex="${k}" value="${state.theme.colors[k]}" maxlength="7">
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('input[data-ckey]').forEach(inp => {
+      inp.oninput = () => {
+        state.theme.colors[inp.dataset.ckey] = inp.value; state.theme.id = 'custom_live';
+        list.querySelector(`input[data-chex="${inp.dataset.ckey}"]`).value = inp.value;
+        applyTheme(state.theme); saveStorage();
+      };
+    });
+    list.querySelectorAll('input[data-chex]').forEach(inp => {
+      inp.onchange = () => {
+        const v = inp.value.trim(); if (!isValidHex(v)) { inp.value = state.theme.colors[inp.dataset.chex]; return; }
+        pushHistory('actTheme');
+        state.theme.colors[inp.dataset.chex] = v; state.theme.id = 'custom_live';
+        list.querySelector(`input[data-ckey="${inp.dataset.chex}"]`).value = v;
+        applyTheme(state.theme); saveStorage();
+      };
+    });
+  }
+
+  // =========================================================================
+  // 5. CUSTOM HTML/CSS DROPDOWN
+  // =========================================================================
+  function createCustomDropdown(id, cfg) {
+    const host = document.getElementById(id); if (!host) return;
+    let flat = [], selLbl = '';
+    cfg.groups.forEach(g => g.items.forEach(it => { flat.push(it); if (String(it.value) === String(cfg.value)) selLbl = it.label; }));
+    host.innerHTML = `
+      <div class="cdd">
+        <button type="button" class="cdd-trigger" style="${cfg.minWidth ? `min-width:${cfg.minWidth}px` : ''}">
+          ${cfg.prefix ? `<span class="cdd-prefix">${escapeHtml(cfg.prefix)}</span>` : ''}
+          <span class="cdd-val">${escapeHtml(selLbl || cfg.value)}</span>
+          <span class="cdd-caret">▼</span>
+        </button>
+        <div class="cdd-menu ${cfg.alignRight ? 'align-right' : ''}">
+          ${cfg.groups.map(g => `${g.title ? `<div class="cdd-group">${escapeHtml(g.title)}</div>` : ''}${g.items.map(it => `<div class="cdd-item ${String(it.value) === String(cfg.value) ? 'selected' : ''}" data-v="${escapeAttr(it.value)}">${escapeHtml(it.label)}</div>`).join('')}`).join('')}
+        </div>
+      </div>`;
+    const cdd = host.querySelector('.cdd'), trigger = host.querySelector('.cdd-trigger'), menu = host.querySelector('.cdd-menu');
+    let focusIdx = Math.max(0, flat.findIndex(x => String(x.value) === String(cfg.value)));
+    const closeAll = () => document.querySelectorAll('.cdd.open').forEach(el => el.classList.remove('open'));
+    trigger.onclick = e => { e.stopPropagation(); const open = !cdd.classList.contains('open'); closeAll(); if (open) cdd.classList.add('open'); };
+    trigger.onkeydown = e => {
+      if (!cdd.classList.contains('open')) { if (['Enter',' ','ArrowDown'].includes(e.key)) { e.preventDefault(); closeAll(); cdd.classList.add('open'); } return; }
+      if (e.key === 'Escape') cdd.classList.remove('open');
+      else if (e.key === 'ArrowDown') { e.preventDefault(); focusIdx = (focusIdx + 1) % flat.length; menu.querySelectorAll('.cdd-item').forEach((el,i) => el.classList.toggle('focused', i === focusIdx)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); focusIdx = (focusIdx - 1 + flat.length) % flat.length; menu.querySelectorAll('.cdd-item').forEach((el,i) => el.classList.toggle('focused', i === focusIdx)); }
+      else if (e.key === 'Enter') { e.preventDefault(); cdd.classList.remove('open'); if (flat[focusIdx]) cfg.onChange(flat[focusIdx].value); }
+    };
+    menu.querySelectorAll('.cdd-item').forEach(el => { el.onclick = e => { e.stopPropagation(); cdd.classList.remove('open'); cfg.onChange(el.dataset.v); }; });
+  }
+  document.addEventListener('click', () => document.querySelectorAll('.cdd.open').forEach(el => el.classList.remove('open')));
+
+  // =========================================================================
+  // 6. THEORY HELPERS
+  // =========================================================================
+  const escapeHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const escapeAttr = escapeHtml;
+  const noteName = (pc, uf) => ((uf ?? getPreset().useFlats) ? NOTES_FLAT : NOTES_SHARP)[((pc % 12) + 12) % 12];
+  const noteNameOctave = (m, uf) => noteName(m % 12, uf) + (Math.floor(m / 12) - 1);
+  const ivFromRoot = (pc, r) => ((pc - r) % 12 + 12) % 12;
+  const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+  const scalePCs = (r, ivs) => new Set(ivs.map(iv => (r + iv) % 12));
+  const effOpenMidi = (tn, capo) => tn.midi.map(m => m + (Number(capo) || 0));
+
+  function classifyTriad(i3, i5) {
+    if (i3 === 4 && i5 === 7) return { suffix:'', q:'maj', hasP5:true };
+    if (i3 === 3 && i5 === 7) return { suffix:'m', q:'min', hasP5:true };
+    if (i3 === 3 && i5 === 6) return { suffix:'dim', q:'dim', hasP5:false };
+    if (i3 === 4 && i5 === 8) return { suffix:'aug', q:'aug', hasP5:false };
+    return { suffix:'(?)', q:'other', hasP5:i5===7 };
+  }
+  function classifySev(i3, i5, i7) {
+    if (i3===4&&i5===7&&i7===11) return 'maj7'; if (i3===4&&i5===7&&i7===10) return '7';
+    if (i3===3&&i5===7&&i7===10) return 'm7'; if (i3===3&&i5===7&&i7===11) return 'm(maj7)';
+    if (i3===3&&i5===6&&i7===10) return 'm7♭5'; if (i3===3&&i5===6&&i7===9) return 'dim7';
+    return '7?';
+  }
+  function romanNum(i, riv, tr) {
+    const acc = MAJOR_INTERVALS[i] - riv;
+    let r = (acc === 1 ? '♭' : (acc === -1 ? '#' : '')) + ROMAN_BASE[i];
+    if (tr.q === 'min') r = r.toLowerCase();
+    else if (tr.q === 'dim') r = r.toLowerCase() + '°';
+    else if (tr.q === 'aug') r += '+';
+    return r;
+  }
+  function buildDiatonic(root, ivs, uf) {
+    if (ivs.length !== 7) return [];
+    const mId = getActiveMode().id;
+    return ivs.map((iv, i) => {
+      const rPc = (root+iv)%12, tPc = (root+ivs[(i+2)%7])%12, fPc = (root+ivs[(i+4)%7])%12, sPc = (root+ivs[(i+6)%7])%12;
+      const tr = classifyTriad((tPc-rPc+12)%12, (fPc-rPc+12)%12);
+      const sv = classifySev((tPc-rPc+12)%12, (fPc-rPc+12)%12, (sPc-rPc+12)%12);
+      const rn = noteName(rPc, uf);
+      const role = i===0 ? t('roleI') : tr.q==='dim' ? t('roleDim') : (mId==='phrygian'&&i===1) ? t('rolePhryg2')
+        : (mId==='phrygian'&&(i===3||i===5)) ? t('rolePhrygAvoid') : (i===6&&tr.q==='min') ? t('roleSub7m')
+        : (i===4&&tr.q==='maj') ? t('roleDom') : tr.q==='maj' ? t('roleMaj') : t('roleMin');
+      return { deg:i, roman:romanNum(i,iv,tr), rootPc:rPc, rootName:rn, triadPcs:[rPc,tPc,fPc], sevPcs:[rPc,tPc,fPc,sPc],
+        triadName:rn+tr.suffix, sevName:rn+sv, notesStr:[rPc,tPc,fPc].map(p=>noteName(p,uf)).join('-')+' ('+noteName(sPc,uf)+')', hasP5:tr.hasP5, role };
+    });
+  }
+  function findFrets(om, pc, maxF=24) { const o=[]; for (let f=0; f<=maxF; f++) if ((om+f)%12===pc) o.push(f); return o; }
+  function getRelInfo(r, m, uf) {
+    if (m.relOffset===null || m.intervals.length!==7) return null;
+    const maj = (r + m.relOffset + 12) % 12;
+    return { maj: noteName(maj, uf)+' Maj', min: noteName((maj+9)%12, uf)+' min' };
+  }
+  function analyzePowerOpen(rootPc, extra) {
+    const ivs = new Set([0, 7, ...extra.map(p => (p-rootPc+12)%12)]);
+    const h = x => ivs.has(x);
+    if (h(3)&&h(10)) return 'm7'; if (h(3)) return 'm'; if (h(4)&&h(11)) return 'maj7'; if (h(4)&&h(10)) return '7';
+    if (h(2)&&h(9)) return '6/9(no3)'; if (h(5)&&h(10)) return '7sus4'; if (h(5)) return 'sus4'; if (h(2)) return 'sus2'; return '5';
+  }
+
+  // =========================================================================
+  // 7. WEB AUDIO API ENGINE
+  // =========================================================================
+  let audioCtx=null, masterGain=null, reverbNode=null, reverbHpfNode=null, reverbGain=null, delayNode=null, delayFb=null, delayWet=null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain(); masterGain.gain.value = state.masterVol; masterGain.connect(audioCtx.destination);
+      const len = audioCtx.sampleRate * 2.4, ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let c=0; c<2; c++) { const d=ir.getChannelData(c); for (let i=0; i<len; i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2); }
+      reverbNode = audioCtx.createConvolver(); reverbNode.buffer = ir;
+      reverbHpfNode = audioCtx.createBiquadFilter(); reverbHpfNode.type='highpass'; reverbHpfNode.frequency.value=state.reverbHpf;
+      reverbGain = audioCtx.createGain(); reverbGain.gain.value = state.ambienceOn ? 0.34 : 0;
+      reverbNode.connect(reverbHpfNode); reverbHpfNode.connect(reverbGain); reverbGain.connect(masterGain);
+      delayNode = audioCtx.createDelay(2.5); delayNode.delayTime.value = 0.45;
+      delayFb = audioCtx.createGain(); delayFb.gain.value = 0.38;
+      delayWet = audioCtx.createGain(); delayWet.gain.value = state.delayBusOn ? 0.32 : 0;
+      delayNode.connect(delayFb); delayFb.connect(delayNode); delayNode.connect(delayWet); delayWet.connect(masterGain);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playPluck(midi, opts={}) {
+    ensureAudio();
+    const tm = opts.time ?? audioCtx.currentTime, dur = opts.duration ?? 1.4, vol = opts.volume ?? 0.24, freq = midiToFreq(midi);
+    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+    o1.type = opts.harmonic ? 'sine' : 'triangle'; o2.type = opts.harmonic ? 'triangle' : 'sawtooth';
+    o1.frequency.setValueAtTime(freq, tm); o2.frequency.setValueAtTime(freq, tm);
+    o2.detune.setValueAtTime(opts.harmonic ? 0 : 3.5, tm);
+    const m2 = audioCtx.createGain(); m2.gain.value = opts.harmonic ? 0.14 : 0.2;
+    const lpf = audioCtx.createBiquadFilter(); lpf.type='lowpass';
+    lpf.frequency.setValueAtTime(Math.min(freq*5, 4400), tm);
+    lpf.frequency.exponentialRampToValueAtTime(Math.max(freq*1.4, 360), tm + dur*0.7);
+    const env = audioCtx.createGain(); env.gain.setValueAtTime(0.0001, tm);
+    env.gain.linearRampToValueAtTime(vol, tm+0.012); env.gain.exponentialRampToValueAtTime(0.0008, tm+dur);
+    o1.connect(lpf); o2.connect(m2); m2.connect(lpf); lpf.connect(env); env.connect(masterGain);
+    if (opts.reverb !== false && reverbNode) env.connect(reverbNode);
+    if (opts.reverb !== false && delayNode) env.connect(delayNode);
+    o1.start(tm); o2.start(tm); o1.stop(tm+dur+0.05); o2.stop(tm+dur+0.05);
+  }
+  function playChord(midis, opts={}) {
+    ensureAudio();
+    const now = audioCtx.currentTime, sp = opts.spread ?? 0.04, dur = opts.duration ?? 2.0, vol = Math.min(0.22, 0.72/Math.max(midis.length,2));
+    midis.forEach((m,i) => playPluck(m, { time: now + i*sp, duration: dur, volume: vol }));
+  }
+  function playDelayDemo(ms) {
+    ensureAudio();
+    const base = 60 + getPreset().root, now = audioCtx.currentTime, sec = Math.min(Math.max(ms/1000, 0.08), 2.5);
+    for (let i=0; i<4; i++) playPluck(base, { time: now+i*sec, duration:0.8, volume:0.28*Math.pow(0.58,i), reverb:false });
+    showToast(t('toastDelay', { ms: Math.round(ms) }));
+  }
+  function playClick(type='weak') {
+    ensureAudio();
+    const tm = audioCtx.currentTime, o = audioCtx.createOscillator(), e = audioCtx.createGain();
+    const f = type==='accent' ? 1280 : (type==='sub' ? 960 : 720);
+    o.type='sine'; o.frequency.setValueAtTime(f, tm); o.frequency.exponentialRampToValueAtTime(f*0.6, tm+0.045);
+    e.gain.setValueAtTime(type==='accent'?0.34:(type==='sub'?0.22:0.12), tm); e.gain.exponentialRampToValueAtTime(0.001, tm+0.05);
+    o.connect(e); e.connect(masterGain); o.start(tm); o.stop(tm+0.06);
+  }
+
+  // =========================================================================
+  // 8. UI HELPERS: TOAST, TOOLTIP, HORIZONTAL CHORD SVG
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  const tooltip = document.getElementById('tooltip');
+  function showTooltip(e, html) {
+    tooltip.innerHTML = html; tooltip.style.display = 'block';
+    const r = tooltip.getBoundingClientRect();
+    let x = e.clientX + 14, y = e.clientY + 14;
+    if (x + r.width + 12 > window.innerWidth) x = Math.max(8, e.clientX - r.width - 14);
+    if (y + r.height + 12 > window.innerHeight) y = Math.max(8, e.clientY - r.height - 14);
+    tooltip.style.left = x + 'px'; tooltip.style.top = y + 'px';
+  }
+  const hideTooltip = () => { tooltip.style.display = 'none'; };
+
+  // HORIZONTAL chord diagram: 1st string TOP, lowest string BOTTOM, frets left->right
+  function renderHorizChordSvg(fretsH2L, rootPc, openH2L, cardUid) {
+    const nStr = openH2L.length;
+    const played = fretsH2L.filter(f => f > 0);
+    const minF = played.length ? Math.min(...played) : 1;
+    const maxF = played.length ? Math.max(...played) : 4;
+    const startFret = maxF <= 4 ? 1 : minF;
+    const numFrets = 4;
+    const padL = 52, padT = 18, colW = 42, rowH = 22;
+    const w = padL + numFrets * colW + 14;
+    const h = padT + (nStr - 1) * rowH + 18;
+
+    let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+    // Fret numbers along top
+    for (let c = 0; c < numFrets; c++) {
+      svg += `<text x="${padL + c * colW + colW/2}" y="11" text-anchor="middle" fill="var(--text-dim)" font-size="9.5" font-family="monospace">${startFret + c}</text>`;
+    }
+    // Fret lines
+    for (let c = 0; c <= numFrets; c++) {
+      const x = padL + c * colW;
+      svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + (nStr-1)*rowH}" stroke="${c===0&&startFret===1?'var(--text-muted)':'var(--fret-wire)'}" stroke-width="${c===0&&startFret===1?3.2:1.2}"/>`;
+    }
+    // Strings: i=0 is 1st string (TOP), i=nStr-1 is lowest string (BOTTOM)
+    for (let i = 0; i < nStr; i++) {
+      const y = padT + i * rowH;
+      const openM = openH2L[i];
+      const f = fretsH2L[i];
+      const thickness = 0.9 + (i / Math.max(1, nStr - 1)) * 1.4;
+      svg += `<line x1="${padL}" y1="${y}" x2="${padL + numFrets*colW}" y2="${y}" stroke="var(--string-color)" stroke-width="${thickness.toFixed(1)}" opacity="0.75"/>`;
+      svg += `<text x="6" y="${y + 4}" fill="var(--text-muted)" font-size="10.5" font-family="monospace" font-weight="700">${i+1}${noteName(openM%12)}</text>`;
+      if (f === -1 || f === null || f === undefined) {
+        svg += `<text x="${padL - 12}" y="${y + 4}" text-anchor="middle" fill="var(--text-dim)" font-size="12" font-weight="700">×</text>`;
+      } else if (f === 0) {
+        const pc = openM % 12;
+        const fill = pc === rootPc ? 'var(--note-root)' : 'var(--note-char)';
+        svg += `<circle class="clickable-dot" data-playmidi="${openM}" cx="${padL - 12}" cy="${y}" r="8" fill="none" stroke="${fill}" stroke-width="2"/>`;
+        svg += `<text x="${padL - 12}" y="${y + 3}" text-anchor="middle" fill="${fill}" font-size="8" font-family="monospace" font-weight="700" pointer-events="none">O</text>`;
+      } else {
+        const rel = f - startFret;
+        if (rel >= 0 && rel < numFrets) {
+          const cx = padL + rel * colW + colW/2;
+          const midi = openM + f;
+          const pc = midi % 12;
+          const bg = pc === rootPc ? 'var(--note-root)' : 'var(--note-scale)';
+          const tx = pc === rootPc ? 'var(--note-root-text)' : 'var(--note-scale-text)';
+          svg += `<circle class="clickable-dot" data-playmidi="${midi}" cx="${cx}" cy="${y}" r="9.5" fill="${bg}"/>`;
+          svg += `<text x="${cx}" y="${y + 3.5}" text-anchor="middle" fill="${tx}" font-size="9" font-family="monospace" font-weight="700" pointer-events="none">${noteName(pc)}</text>`;
+        }
+      }
+    }
+    svg += `</svg>`;
+    return svg;
+  }
+
+  // =========================================================================
+  // 9. APPLY STATIC I18N & RENDER TOP BAR
+  // =========================================================================
+  function applyStaticI18n() {
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : state.lang;
+    document.title = t('docTitle');
+    const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+    set('uiAppTitle','appTitle'); set('uiAppSub','appSub');
+    set('btnNewPreset','btnNew'); set('btnSavePreset','btnSave'); set('btnRenamePreset','btnRename'); set('btnDelPreset','btnDelete');
+    set('btnExportJson','btnExportJson'); set('btnImportJson','btnImportJson');
+    set('btnCustomScale','btnCustomScale'); set('btnCustomTuning','btnCustomTuning');
+    set('uiVolLabel','volLabel');
+    set('btnAmbience', state.ambienceOn ? 'reverbOn' : 'reverbOff');
+    set('btnOpenTheme','btnTheme');
+    set('tabBtnFretboard','tab1'); set('tabBtnChords','tab2'); set('tabBtnRadar','tab3'); set('tabBtnMeter','tab4'); set('tabBtnChecklist','tab5');
+    set('uiFbTitle','fbTitle'); set('uiFbSub','fbSub'); set('btnPlayScale','playScale'); set('btnPlayArp','playArp');
+    set('btnFbViewScale','viewScale'); set('btnFbViewChord','viewChord'); set('btnFbViewHarm','viewHarm');
+    set('btnFbLblNote','lblNote'); set('btnFbLblInt','lblInt'); set('btnFbLblDeg','lblDeg');
+    set('uiDiatonicTitle','diatonicTitle'); set('uiDiatonicSub','diatonicSub');
+    set('uiDroneTitle','droneTitle'); set('uiDroneBadge','droneBadge'); set('uiDroneSub','droneSub');
+    set('uiIchikaTitle','ichikaTitle'); set('uiIchikaSub','ichikaSub');
+    set('uiProgTitle','progTitle'); set('uiProgSub','progSub'); set('btnProgClear','btnClearProg');
+    set('uiRadarTitle','radarTitle'); set('uiRadarSub','radarSub'); set('uiRadarChordLbl','radarChordLbl');
+    set('uiRadarFbTitle','radarFbTitle'); set('uiRadarFbSub','radarFbSub');
+    set('uiDim7Title','dim7Title'); set('uiDim7Sub','dim7Sub');
+    set('uiMetroTitle','metroTitle'); set('btnTapTempo','btnTap'); set('uiReverbBusLbl','reverbBusLbl');
+    set('btnDelayBus', state.delayBusOn ? 'delayBusOn' : 'delayBusOff');
+    set('uiDelayTitle','delayTitle'); set('uiDelaySub','delaySub');
+    set('uiArrTitle','arrTitle'); set('uiArrSub','arrSub'); set('btnAddSection','btnAddSec');
+    set('uiCheckTitle','checkTitle'); set('uiCheckSub','checkSub');
+    set('btnCopySummary','btnCopyMd'); set('btnExportHtml','btnExportHtml'); set('btnResetChecks','btnResetChecks');
+    set('btnAddCheck','btnAddCheck');
+    document.getElementById('newCheckCat').placeholder = t('phCheckCat');
+    document.getElementById('newCheckLabel').placeholder = t('phCheckLbl');
+    set('uiNotesTitle','notesTitle'); set('uiNotesSub','notesSub');
+    document.getElementById('notesArea').placeholder = t('notesPh');
+    set('uiThemeDrawerTitle','themeTitle'); set('uiThemeDrawerSub','themeSub'); set('btnCloseTheme','btnClose');
+    set('uiBuiltinThemesLbl','builtinThemesLbl'); set('uiCustomThemesLbl','customThemesLbl'); set('uiColorPickersLbl','colorPickersLbl');
+    set('btnThemeDark','btnDark'); set('btnThemeLight','btnLight'); set('btnSaveMyTheme','btnSaveTheme'); set('btnResetTheme','btnResetTheme');
+    set('uiCsTitle','csTitle'); set('uiCsSub','csSub'); document.getElementById('customScaleName').placeholder = t('csPh');
+    set('btnCloseCustomModal','btnCancel'); set('btnApplyCustomScale','btnApplyScale');
+    set('uiCtTitle','ctTitle'); set('uiCtSub','ctSub'); document.getElementById('ctName').placeholder = t('ctPh');
+    set('ctAllDown','ctAllDown'); set('ctAllUp','ctAllUp'); set('ctDropLowest','ctDrop');
+    set('ctAddHigh','ctAddHigh'); set('ctAddLow','ctAddLow');
+    set('btnCloseTuningModal','btnCancel'); set('btnSaveCustomTuning','btnSaveTuning'); set('btnApplyCustomTuning','btnApplyTuning');
+    document.getElementById('btnMetroToggle').textContent = metroTimer ? t('btnMetroStop') : t('btnMetroStart');
+    document.getElementById('btnProgPlay').textContent = progTimer ? t('btnLoopStop') : t('btnLoopPlay');
+    document.getElementById('progPattern').innerHTML = `
+      <option value="wall">${t('patWall')}</option>
+      <option value="wave68">${t('patWave68')}</option>
+      <option value="arp">${t('patArp')}</option>`;
+    document.getElementById('fbLegend').innerHTML = `
+      <span><i class="legend-dot" style="background:var(--note-root)"></i>${t('legRoot')}</span>
+      <span><i class="legend-dot" style="background:var(--note-char)"></i>${t('legChar')}</span>
+      <span><i class="legend-dot" style="background:var(--note-scale)"></i>${t('legScale')}</span>
+      <span><i class="legend-dot" style="background:transparent;border:1.5px dashed var(--note-passing)"></i>${t('legPassing')}</span>
+      <span><i class="legend-dot" style="background:var(--note-harmonic);border-radius:3px"></i>${t('legHarm')}</span>`;
+    updateHistoryButtons();
+  }
+
+  function renderTopBar() {
+    const p = getPreset();
+    document.getElementById('btnSharp').classList.toggle('active', !p.useFlats);
+    document.getElementById('btnFlat').classList.toggle('active', !!p.useFlats);
+
+    createCustomDropdown('cddPreset', {
+      prefix: t('prefixPreset'), value: p.id, minWidth: 175,
+      groups: [{ title: t('grpPresets'), items: state.presets.map(x => ({ value:x.id, label:x.name })) }],
+      onChange: val => { pushHistory('actPreset'); stopMetronome(); stopProgression(); state.activePresetId = val; saveStorage(); renderAll(); }
+    });
+
+    const notes = p.useFlats ? NOTES_FLAT : NOTES_SHARP;
+    createCustomDropdown('cddRoot', {
+      prefix: t('prefixRoot'), value: p.root, minWidth: 72,
+      groups: [{ title: t('prefixRoot'), items: notes.map((n,i) => ({ value:i, label:n })) }],
+      onChange: val => { pushHistory('actScale'); getPreset().root = Number(val); saveStorage(); renderAll(); }
+    });
+
+    createCustomDropdown('cddMode', {
+      prefix: t('prefixMode'), value: p.modeId, minWidth: 175,
+      groups: [
+        { title: t('grpModes7'), items: MODES.filter(m => m.group==='7').map(m => ({ value:m.id, label:getModeName(m) })) },
+        { title: t('grpModesOther'), items: MODES.filter(m => m.group==='o').map(m => ({ value:m.id, label:getModeName(m) })) },
+        { title: t('grpCustom'), items: [{ value:'custom', label: p.customName || t('grpCustom') }] }
+      ],
+      onChange: val => { pushHistory('actScale'); getPreset().modeId = val; state.overlayScaleId='active'; saveStorage(); renderAll(); }
+    });
+
+    const allT = getAllTunings();
+    const tGroups = [
+      { title: t('grpTunCommon'), items: allT.filter(x=>x.group==='c').map(x=>({value:x.id,label:getTuningName(x)})) },
+      { title: t('grpTunAlt'), items: allT.filter(x=>x.group==='a').map(x=>({value:x.id,label:getTuningName(x)})) },
+      { title: t('grpTunMulti'), items: allT.filter(x=>x.group==='m').map(x=>({value:x.id,label:getTuningName(x)})) },
+      { title: t('grpTunMy'), items: allT.filter(x=>x.group==='my').map(x=>({value:x.id,label:getTuningName(x)})) }
+    ].filter(g => g.items.length);
+    createCustomDropdown('cddTuning', {
+      prefix: t('prefixTuning'), value: p.tuningId, minWidth: 165, groups: tGroups,
+      onChange: val => { pushHistory('actTuning'); getPreset().tuningId = val; state.droneActiveIdx=[0,1]; saveStorage(); renderAll(); }
+    });
+
+    createCustomDropdown('cddLang', {
+      prefix: t('prefixLang'), value: state.lang, minWidth: 105, alignRight: true,
+      groups: [{ title: 'Language / 语言', items: [
+        { value:'zh', label:'中文 (简体)' },
+        { value:'en', label:'English' },
+        { value:'ja', label:'日本語' },
+        { value:'ko', label:'한국어' }
+      ]}],
+      onChange: val => {
+        if (val === state.lang) return;
+        pushHistory('actLang');
+        state.lang = val;
+        saveStorage();
+        renderAll();
+        if (document.getElementById('themeDrawer').classList.contains('open')) renderThemeDrawer();
+      }
+    });
+  }
+
+  function renderAll() {
+    applyStaticI18n();
+    renderTopBar();
+    renderFretboardTab();
+    renderChordsTab();
+    renderRadarTab();
+    renderMeterTab();
+    renderChecklistTab();
+  }
+
+  // =========================================================================
+  // 10. TAB 1: 24-FRET INTERACTIVE FRETBOARD
+  // =========================================================================
+  function getOverlayMode() {
+    return state.overlayScaleId === 'active' ? getActiveMode() : (MODES.find(m => m.id === state.overlayScaleId) || getActiveMode());
+  }
+  function renderFretboardTab() {
+    const p = getPreset(), m = getActiveMode(), tn = getTuning(), capo = Number(p.capo) || 0;
+    const diatonic = buildDiatonic(p.root, m.intervals, p.useFlats);
+    if (state.selectedChordDeg >= diatonic.length) state.selectedChordDeg = 0;
+
+    document.getElementById('fbSummaryBadge').textContent = `${noteName(p.root)} ${getModeName(m).split(' (')[0]} · ${tn.midi.length}${t('strUnit')}${capo ? ` · Capo ${capo}` : ''}`;
+    document.getElementById('btnToggle7th').style.display = state.fbView==='chord' ? 'inline-flex' : 'none';
+    document.getElementById('btnPlayArp').style.display = (state.fbView==='chord' && diatonic.length) ? 'inline-flex' : 'none';
+    document.getElementById('btnToggle7th').textContent = state.include7th ? t('sevOn') : t('sevOff');
+    document.getElementById('btnTogglePassing').textContent = state.showPassing ? t('passingOn') : t('passingOff');
+
+    const sub = document.getElementById('fbSubSelector');
+    if (state.fbView === 'scale') {
+      const ovs = [{ id:'active', lbl: getModeName(m).split(' (')[0] }];
+      ['minor_pent','major_pent','blues','phrygian_dom','dorian','harmonic_minor'].forEach(id => {
+        if (id !== m.id) { const f = MODES.find(x => x.id === id); if (f) ovs.push({ id, lbl: getModeName(f).split(' (')[0] }); }
+      });
+      sub.innerHTML = ovs.map(o => `<button class="sm ${o.id===state.overlayScaleId?'active':''}" data-ov="${o.id}">${o.lbl}</button>`).join('');
+      sub.querySelectorAll('button').forEach(b => { b.onclick = () => { state.overlayScaleId = b.dataset.ov; renderFretboardTab(); }; });
+    } else if (state.fbView === 'chord') {
+      sub.innerHTML = diatonic.length
+        ? diatonic.map(c => `<button class="sm ${c.deg===state.selectedChordDeg?'active-accent':''}" data-deg="${c.deg}">${c.roman} · ${state.include7th?c.sevName:c.triadName}</button>`).join('')
+        : `<span class="badge">${t('non7Warn',{n:m.intervals.length})}</span>`;
+      sub.querySelectorAll('button').forEach(b => { b.onclick = () => { state.selectedChordDeg = Number(b.dataset.deg); renderFretboardTab(); }; });
+    } else {
+      sub.innerHTML = `<span class="badge badge-harm">${t('harmListTitle')}</span>`;
+    }
+
+    const [sf, ef] = state.fbRange.split('-').map(Number);
+    const frets = []; for (let f=sf; f<=ef; f++) frets.push(f);
+    const widths = frets.map(f => f===0 ? 40 : Math.max(32, Math.round((frets.length>16?56:74)*Math.pow(0.962, f-1))));
+    const ov = getOverlayMode(), sSet = scalePCs(p.root, ov.intervals), mainSet = scalePCs(p.root, m.intervals);
+    const charSet = new Set((ov.chars||[]).map(iv => (p.root+iv)%12));
+    const actC = (state.fbView==='chord' && diatonic.length) ? diatonic[state.selectedChordDeg] : null;
+    const cSet = actC ? new Set(state.include7th ? actC.sevPcs : actC.triadPcs) : null;
+
+    let html = `<div class="fb-row fret-nums"><div class="fb-str-label" style="background:transparent;border-right-color:transparent">${t('fretUnit')}</div>`;
+    frets.forEach((f,i) => { html += `<div class="fb-cell" style="width:${widths[i]}px;border-right-color:transparent">${f}${f===capo&&capo>0?'★':''}</div>`; });
+    html += `</div>`;
+
+    const harmSummary = [];
+    tn.midi.forEach((om, si) => {
+      const sh = [];
+      [4,5,7,12].forEach(hf => {
+        const hPc = (om + capo + (hf===7?7:hf===4?4:0)) % 12;
+        if (mainSet.has(hPc)) sh.push(`${hf}${t('fretUnit')}(${noteName(hPc)})`);
+      });
+      harmSummary.push(`${si+1}${t('strUnit')}: ${sh.join(' ')||'-'}`);
+
+      html += `<div class="fb-row"><div class="fb-str-label">${si+1}${noteName(om%12)}</div>`;
+      frets.forEach((f, fi) => {
+        const midi = om + f, pc = midi % 12, iv = ivFromRoot(pc, p.root), dIdx = m.intervals.indexOf(iv);
+        const lbl = state.fbLabel==='note' ? noteName(pc) : state.fbLabel==='interval' ? INTERVAL_LABELS[iv] : (dIdx>=0?String(dIdx+1):INTERVAL_LABELS[iv]);
+        let role='ghost', desc='', isH=false;
+        const rf = f - capo;
+        if (state.fbView === 'harmonics') {
+          if ([4,5,7,12,19,24].includes(rf)) {
+            const hOff = (rf===7||rf===19)?7:(rf===4?4:0);
+            const hPc = (om + capo + hOff) % 12;
+            isH = true;
+            if (mainSet.has(hPc)) { role='harm'; desc=t('inScaleHarm'); }
+            else { role='clash'; desc=t('outScaleHarm'); }
+          }
+        } else if (state.fbView === 'chord' && actC) {
+          if (pc===actC.rootPc) { role='root'; desc=t('legRoot'); }
+          else if (state.include7th && pc===actC.sevPcs[3]) { role='char'; desc=t('legChar'); }
+          else if (cSet.has(pc)) { role='scale'; desc=t('legScale'); }
+          else if (state.showPassing && !mainSet.has(pc)) { role='passing'; desc=t('legPassing'); }
+        } else {
+          if (pc===p.root) { role='root'; desc=t('legRoot'); }
+          else if (charSet.has(pc)) { role='char'; desc=t('legChar'); }
+          else if (sSet.has(pc)) { role='scale'; desc=t('legScale'); }
+          else if (state.showPassing) { role='passing'; desc=t('legPassing'); }
+        }
+        html += `<div class="fb-cell ${f===0?'open-fret':''} ${f===capo&&capo>0?'capo-fret':''}" style="width:${widths[fi]}px"
+          data-m="${midi}" data-s="${si+1}" data-f="${f}" data-n="${noteNameOctave(midi)}" data-iv="${INTERVAL_LABELS[iv]}" data-d="${desc}" data-h="${isH?1:0}">
+          <span class="fb-note role-${role}">${lbl}</span></div>`;
+      });
+      html += `</div>`;
+    });
+
+    html += `<div class="fb-row inlay-row"><div class="fb-str-label" style="background:transparent;border-right-color:transparent"></div>`;
+    frets.forEach((f,i) => {
+      const inn = INLAY_SINGLE.has(f) ? `<span class="inlay-dot"></span>` : (INLAY_DOUBLE.has(f) ? `<span class="inlay-dot"></span><span class="inlay-dot"></span>` : '');
+      html += `<div class="fb-cell" style="width:${widths[i]}px;border-right-color:transparent">${inn}</div>`;
+    });
+    html += `</div>`;
+
+    const grid = document.getElementById('fretboardGrid'); grid.innerHTML = html;
+    grid.querySelectorAll('.fb-cell[data-m]').forEach(c => {
+      c.addEventListener('mouseenter', e => showTooltip(e, `<strong>${c.dataset.s}${t('strUnit')} ${c.dataset.f}${t('fretUnit')}</strong> · ${c.dataset.n}<br>${INTERVAL_LABELS.indexOf(c.dataset.iv)>=0?`<span class="mono">${c.dataset.iv}</span> · `:''}${c.dataset.d}`));
+      c.addEventListener('mousemove', e => { if (tooltip.style.display==='block') showTooltip(e, tooltip.innerHTML); });
+      c.addEventListener('mouseleave', hideTooltip);
+      c.addEventListener('click', () => {
+        playPluck(Number(c.dataset.m), { harmonic: c.dataset.h==='1' });
+        const d = c.querySelector('.fb-note'); d.classList.remove('playing'); void d.offsetWidth; d.classList.add('playing');
+      });
+    });
+
+    const rel = getRelInfo(p.root, m, p.useFlats), eff = effOpenMidi(tn, capo), trPc = (state.fbView==='chord'&&actC)?actC.rootPc:p.root;
+    document.getElementById('fbReadout').innerHTML = `
+      <div class="readout-box"><div class="rl">${t('rootPosTitle')}</div><div class="rv mono" style="font-size:11.5px">${eff.slice(-3).map((om,i)=>{const s=eff.length-2+i;return `${s}${t('strUnit')}:${findFrets(om-capo,trPc,24).filter(f=>f>=capo).slice(0,3).join('/')}`;}).join(' | ')}</div></div>
+      <div class="readout-box"><div class="rl">${t('harmListTitle')}</div><div class="rv mono" style="font-size:10.5px;color:var(--note-harmonic)">${harmSummary.slice(0,4).join(' · ')}</div></div>
+      <div class="readout-box"><div class="rl">${t('openCompatTitle')} ${rel?`(${rel.maj}/${rel.min})`:''}</div><div class="rv">${eff.map((om,i)=>`<span class="badge ${mainSet.has(om%12)?'badge-harm':'badge-clash'}">${i+1}${noteName(om%12)}</span>`).join('')}</div></div>`;
+  }
+
+  // =========================================================================
+  // 11. TAB 2: DIATONIC CHORDS & HORIZONTAL VOICING SCANNER
+  // =========================================================================
+  function renderChordsTab() {
+    const p = getPreset(), m = getActiveMode(), tn = getTuning(), eff = effOpenMidi(tn, p.capo);
+    const diatonic = buildDiatonic(p.root, m.intervals, p.useFlats), mainSet = scalePCs(p.root, m.intervals), nStr = tn.midi.length;
+    document.getElementById('diatonicThead').innerHTML = `<tr><th>${t('thDeg')}</th><th>${t('thTriad')}</th><th>${t('thSeventh')}</th><th>${t('thNotes')}</th><th>${t('thRoots')}</th><th>${t('thPower')}</th><th>${t('thRole')}</th><th>${t('thAct')}</th></tr>`;
+    const warn = document.getElementById('diatonicWarning'), tb = document.getElementById('diatonicTbody');
+    if (!diatonic.length) {
+      warn.innerHTML = `<div class="warn-box">${t('non7Warn',{n:m.intervals.length})}</div>`; tb.innerHTML = '';
+    } else {
+      const rel = getRelInfo(p.root, m, p.useFlats);
+      warn.innerHTML = rel ? `<div class="hint-box">${t('relHint',{maj:rel.maj,min:rel.min,root:noteName(p.root)})}</div>` : '';
+      const b1i = nStr-1, b2i = Math.max(0,nStr-2);
+      tb.innerHTML = diatonic.map(c => `<tr>
+        <td class="mono" style="font-weight:700;color:var(--note-root)">${c.roman}</td>
+        <td style="font-weight:700">${c.triadName}</td>
+        <td class="mono" style="color:var(--note-char)">${c.sevName}</td>
+        <td class="mono" style="font-size:12px">${c.notesStr}</td>
+        <td class="mono" style="font-size:12px">${nStr}${t('strUnit')}:${findFrets(tn.midi[b1i],c.rootPc,12).join('/')} | ${b2i+1}${t('strUnit')}:${findFrets(tn.midi[b2i],c.rootPc,12).join('/')}</td>
+        <td>${c.hasP5?`<span class="badge badge-harm">${c.rootName}5</span>`:`<span class="badge badge-clash">${t('banPower')} ${c.rootName}5</span>`}</td>
+        <td style="font-size:12px;color:var(--text-muted)">${c.role}</td>
+        <td><div class="flex-wrap" style="gap:4px">
+          <button class="xs" data-pt="${c.deg}">${t('btnAudition')}</button>
+          <button class="xs" data-hc="${c.deg}">${t('btnHighlight')}</button>
+          <button class="xs" data-ap="${c.deg}">${t('btnAddProg')}</button>
+        </div></td></tr>`).join('');
+      tb.querySelectorAll('[data-pt]').forEach(b => { b.onclick = () => { const c = diatonic[Number(b.dataset.pt)]; playChord(c.triadPcs.map((pc,i)=>48+c.rootPc+((pc-c.rootPc+12)%12)+(i?12:0))); }; });
+      tb.querySelectorAll('[data-hc]').forEach(b => { b.onclick = () => { state.selectedChordDeg=Number(b.dataset.hc); state.fbView='chord'; document.querySelector('[data-tab="fretboard"]').click(); document.querySelectorAll('[data-fbview]').forEach(x=>x.classList.toggle('active',x.dataset.fbview==='chord')); renderFretboardTab(); }; });
+      tb.querySelectorAll('[data-ap]').forEach(b => { b.onclick = () => { pushHistory('actProg'); const c=diatonic[Number(b.dataset.ap)]; p.progression.push({name:c.sevName,midi:c.sevPcs.map((pc,i)=>48+c.rootPc+((pc-c.rootPc+12)%12)+(i?12:0)),bars:2,label:`${c.roman} · ${c.sevName}`}); saveStorage(); renderProgression(); showToast(c.sevName); }; });
+    }
+
+    // Open-string drone chords (HORIZONTAL: 1st TOP, bass BOTTOM)
+    const maxCand = Math.min(3, nStr-1), tWrap = document.getElementById('droneStringToggles');
+    tWrap.innerHTML = Array.from({length:maxCand},(_,i)=>{
+      const inS = mainSet.has(eff[i]%12), on = state.droneActiveIdx.includes(i)&&inS;
+      return `<button class="xs ${on?'active':''}" data-dsi="${i}">${i+1}${noteName(eff[i]%12)} ${inS?'✓':'✕'}</button>`;
+    }).join('');
+    tWrap.querySelectorAll('button').forEach(b => { b.onclick = () => { const i=Number(b.dataset.dsi); if(state.droneActiveIdx.includes(i)) state.droneActiveIdx=state.droneActiveIdx.filter(x=>x!==i); else state.droneActiveIdx.push(i); renderChordsTab(); }; });
+
+    const actIdx = state.droneActiveIdx.filter(i=>i<nStr&&mainSet.has(eff[i]%12)), actPcs = actIdx.map(i=>eff[i]%12);
+    const dGrid = document.getElementById('droneGrid'), dBox = document.getElementById('droneNoteBox');
+    if (!actPcs.length || !diatonic.length) {
+      dBox.innerHTML = `<div class="warn-box">${t('droneEmpty')}</div>`; dGrid.innerHTML = '';
+    } else {
+      dBox.innerHTML = `<div class="hint-box">${t('droneInfo',{list:actIdx.map(i=>`${i+1}${t('strUnit')}(${noteName(eff[i]%12)})`).join(' + ')})}</div>`;
+      const rootStr = nStr>=6 ? nStr-2 : nStr-1;
+      const cards = diatonic.filter(c=>c.hasP5).map(c => {
+        const fR = findFrets(eff[rootStr], c.rootPc, 12)[0]; if (fR===undefined) return null;
+        const fretsH2L = Array(nStr).fill(-1);
+        fretsH2L[rootStr] = fR;
+        if (rootStr-1 >= 0 && !actIdx.includes(rootStr-1)) fretsH2L[rootStr-1] = fR+2;
+        if (rootStr-2 >= 0 && !actIdx.includes(rootStr-2)) fretsH2L[rootStr-2] = fR+2;
+        actIdx.forEach(si => { fretsH2L[si] = 0; });
+        const midis = []; for (let i=nStr-1; i>=0; i--) if (fretsH2L[i]>=0) midis.push(eff[i]+fretsH2L[i]);
+        return { title: c.rootName + analyzePowerOpen(c.rootPc, actPcs), sub: `${c.roman}`, tab: [...fretsH2L].reverse().map(f=>f<0?'x':f).join('-'), fretsH2L, rootPc:c.rootPc, midis };
+      }).filter(Boolean);
+      dGrid.innerHTML = cards.map((cd,i) => `
+        <div class="chord-card">
+          <div class="chord-card-top"><div><div class="chord-name">${cd.title}</div><div class="card-sub">${cd.sub}</div></div><span class="chord-tab">${cd.tab}</span></div>
+          <div class="chord-svg-wrap">${renderHorizChordSvg(cd.fretsH2L, cd.rootPc, eff, 'd'+i)}</div>
+          <div class="flex-wrap" style="justify-content:space-between"><button class="xs" data-dp="${i}">${t('btnStrum')}</button><button class="xs" data-da="${i}">${t('btnAddProg')}</button></div>
+        </div>`).join('');
+      dGrid.querySelectorAll('circle[data-playmidi]').forEach(dot => { dot.onclick = () => playPluck(Number(dot.dataset.playmidi)); });
+      dGrid.querySelectorAll('[data-dp]').forEach(b => { b.onclick = () => playChord(cards[Number(b.dataset.dp)].midis, {duration:2.2}); });
+      dGrid.querySelectorAll('[data-da]').forEach(b => { b.onclick = () => { pushHistory('actProg'); const cd=cards[Number(b.dataset.da)]; p.progression.push({name:cd.title,midi:cd.midis,bars:2,label:cd.title}); saveStorage(); renderProgression(); }; });
+    }
+
+    document.getElementById('ichikaFilters').innerHTML = `
+      <button data-if="all" class="${state.ichikaFilter==='all'?'active':''}">${t('fltAll')}</button>
+      <button data-if="minor" class="${state.ichikaFilter==='minor'?'active':''}">${t('fltMinor')}</button>
+      <button data-if="major" class="${state.ichikaFilter==='major'?'active':''}">${t('fltMajor')}</button>
+      <button data-if="cluster" class="${state.ichikaFilter==='cluster'?'active':''}">${t('fltCluster')}</button>`;
+    document.querySelectorAll('#ichikaFilters button').forEach(b => { b.onclick = () => { state.ichikaFilter = b.dataset.if; renderChordsTab(); }; });
+    renderIchikaVoicings(mainSet, eff);
+    renderProgression();
+  }
+
+  function renderIchikaVoicings(sSet, eff) {
+    const p = getPreset(), nStr = eff.length;
+    const sIdx = nStr >= 4 ? [3,2,1,0] : [2,1,0];
+    const cache = sIdx.map(si => { const a=[]; for (let f=5; f<=17; f++) if (sSet.has((eff[si]+f)%12)) a.push(f); return a; });
+    const res = [], seen = new Set();
+    if (sIdx.length === 4) {
+      for (const f0 of cache[0].filter(f=>f<=14)) {
+        const bPc = (eff[sIdx[0]]+f0)%12;
+        for (const f1 of cache[1].filter(f=>Math.abs(f-f0)<=3)) {
+          for (const f2 of cache[2].filter(f=>Math.abs(f-f0)<=3)) {
+            for (const f3 of cache[3].filter(f=>Math.abs(f-f0)<=3)) {
+              const fs=[f0,f1,f2,f3]; if (Math.max(...fs)-Math.min(...fs)>4) continue;
+              const midis = fs.map((f,i)=>eff[sIdx[i]]+f), pcs = midis.map(m=>m%12);
+              if (new Set(pcs).size<4) continue;
+              const ivs = new Set(pcs.map(pc=>(pc-bPc+12)%12));
+              let tag='', cat='';
+              if (ivs.has(3)&&ivs.has(10)&&ivs.has(5)) {tag='m11';cat='minor';}
+              else if (ivs.has(3)&&ivs.has(10)&&ivs.has(2)) {tag='m9';cat='minor';}
+              else if (ivs.has(4)&&ivs.has(11)&&ivs.has(6)) {tag='maj7#11';cat='major';}
+              else if (ivs.has(4)&&ivs.has(11)&&ivs.has(2)) {tag='maj9';cat='major';}
+              else if (ivs.has(4)&&ivs.has(11)) {tag='maj7';cat='major';}
+              else if (ivs.has(3)&&ivs.has(10)) {tag='m7';cat='minor';}
+              else continue;
+              const key=`${bPc}-${tag}`; if (seen.has(key)) continue; seen.add(key);
+              const cl = midis.some((m,i)=>i<3&&(midis[i+1]-m===1||midis[i+1]-m===2));
+              const fretsH2L = Array(nStr).fill(-1);
+              sIdx.forEach((si,i) => { fretsH2L[si] = fs[i]; });
+              res.push({ name:noteName(bPc)+tag, cat, cl, tab:[...fretsH2L].reverse().map(f=>f<0?'x':f).join('-'), fretsH2L, midis, notesStr:pcs.map(pc=>noteName(pc)).join('-') });
+              if (res.length>=20) break;
+            } if (res.length>=20) break;
+          } if (res.length>=20) break;
+        } if (res.length>=20) break;
+      }
+    }
+    const list = res.filter(v => state.ichikaFilter==='all' ? true : state.ichikaFilter==='cluster' ? v.cl : v.cat===state.ichikaFilter).slice(0,12);
+    const grid = document.getElementById('ichikaGrid');
+    if (!list.length) { grid.innerHTML = `<div class="muted" style="font-size:12px">${t('ichikaEmpty')}</div>`; return; }
+    grid.innerHTML = list.map((v,i) => `
+      <div class="chord-card">
+        <div class="chord-card-top"><div><div class="chord-name">${v.name}</div><div class="card-sub mono">${v.notesStr}</div></div><span class="chord-tab">${v.tab}</span></div>
+        <div class="chord-svg-wrap">${renderHorizChordSvg(v.fretsH2L, p.root, eff, 'i'+i)}</div>
+        <div class="flex-wrap" style="justify-content:space-between"><button class="xs" data-ip="${i}">${t('btnArpShort')}</button><button class="xs" data-ia="${i}">${t('btnAddProg')}</button></div>
+      </div>`).join('');
+    grid.querySelectorAll('circle[data-playmidi]').forEach(dot => { dot.onclick = () => playPluck(Number(dot.dataset.playmidi)); });
+    grid.querySelectorAll('[data-ip]').forEach(b => { b.onclick = () => playChord(list[Number(b.dataset.ip)].midis, {spread:0.08,duration:2.2}); });
+    grid.querySelectorAll('[data-ia]').forEach(b => { b.onclick = () => { pushHistory('actProg'); const v=list[Number(b.dataset.ia)]; p.progression.push({name:v.name,midi:v.midis,bars:1,label:v.name}); saveStorage(); renderProgression(); }; });
+  }
+
+  let progTimer=null, progIdx=0;
+  function renderProgression() {
+    const p = getPreset(), dia = buildDiatonic(p.root, getActiveMode().intervals, p.useFlats);
+    document.getElementById('progQuickAdd').innerHTML = `<span class="ctrl-label">${t('quickAdd')}</span>` + dia.map(c => `<button class="xs" data-qa="${c.deg}">+ ${c.triadName}</button>`).join('');
+    document.querySelectorAll('[data-qa]').forEach(b => { b.onclick = () => { pushHistory('actProg'); const c=dia[Number(b.dataset.qa)]; p.progression.push({name:c.triadName,midi:c.triadPcs.map((pc,i)=>48+c.rootPc+((pc-c.rootPc+12)%12)+(i?12:0)),bars:2,label:`${c.roman} · ${c.triadName}`}); saveStorage(); renderProgression(); }; });
+    const strip = document.getElementById('progStrip');
+    if (!p.progression.length) { strip.innerHTML = `<span class="dim" style="font-size:12px">${t('progEmpty')}</span>`; return; }
+    strip.innerHTML = p.progression.map((it,i) => `
+      <div class="prog-chip ${progTimer&&progIdx===i?'playing':''}">
+        <div style="display:flex;justify-content:space-between;gap:6px;font-weight:700"><span>${escapeHtml(it.label||it.name)}</span><span class="badge">${it.bars} ${t('barUnit')}</span></div>
+        <div class="flex-wrap" style="gap:4px">
+          <button class="xs" data-pb="${i}">${t('btnChgBars')}</button>
+          <button class="xs" data-pp="${i}">▶</button>
+          <button class="xs danger" data-pd="${i}">×</button>
+        </div>
+      </div>`).join('');
+    strip.querySelectorAll('[data-pb]').forEach(b => { b.onclick = () => { pushHistory('actProg'); const it=p.progression[Number(b.dataset.pb)]; it.bars=it.bars===1?2:1; saveStorage(); renderProgression(); }; });
+    strip.querySelectorAll('[data-pp]').forEach(b => { b.onclick = () => playChord(p.progression[Number(b.dataset.pp)].midi); });
+    strip.querySelectorAll('[data-pd]').forEach(b => { b.onclick = () => { pushHistory('actProg'); p.progression.splice(Number(b.dataset.pd),1); saveStorage(); renderProgression(); }; });
+  }
+  function stopProgression() { clearTimeout(progTimer); progTimer=null; document.getElementById('btnProgPlay').textContent=t('btnLoopPlay'); renderProgression(); }
+  function stepProgression() {
+    const p=getPreset(); if(!p.progression.length){stopProgression();return;}
+    progIdx%=p.progression.length; const it=p.progression[progIdx], [n,d]=p.timeSig.split('/').map(Number);
+    const barMs=(d===8&&n%3===0)?(60000/p.bpm)*(n/3):(60000/p.bpm)*n, durMs=barMs*it.bars, pat=document.getElementById('progPattern').value;
+    if(pat==='wall') playChord(it.midi,{duration:durMs/1000,spread:0.03});
+    else if(pat==='wave68'){playChord(it.midi,{duration:durMs/1000*0.55});setTimeout(()=>{if(progTimer)playChord(it.midi.slice(1),{duration:durMs/1000*0.45});},durMs*0.5);}
+    else playChord(it.midi,{duration:durMs/1000,spread:Math.min(0.16,durMs/1000/4)});
+    renderProgression(); progIdx=(progIdx+1)%p.progression.length; progTimer=setTimeout(stepProgression,durMs);
+  }
+
+  // =========================================================================
+  // 12. TAB 3: SOLO MODAL INTERCHANGE RADAR & DIM7
+  // =========================================================================
+  const RADAR_IDS = ['dorian','lydian','aeolian','harmonic_minor','phrygian_dom','blues','whole_tone'];
+  function renderRadarTab() {
+    const p=getPreset(), m=getActiveMode(), dia=buildDiatonic(p.root,m.intervals,p.useFlats), mainSet=scalePCs(p.root,m.intervals);
+    if (state.radarChordDeg>=dia.length) state.radarChordDeg=0;
+    document.getElementById('radarThead').innerHTML = `<tr><th>${t('thCand')}</th><th>${t('thAltered')}</th><th>${t('thSafe')}</th><th>${t('thClash')}</th><th>${t('thRate')}</th><th>${t('btnAudition')}</th></tr>`;
+    document.getElementById('radarChordBtns').innerHTML = dia.length
+      ? dia.map(c=>`<button class="sm ${c.deg===state.radarChordDeg?'active-accent':''}" data-rd="${c.deg}">${c.roman} · ${c.triadName}</button>`).join('')
+      : `<span class="badge">${t('radarNon7')}</span>`;
+    document.querySelectorAll('[data-rd]').forEach(b=>{b.onclick=()=>{state.radarChordDeg=Number(b.dataset.rd);renderRadarTab();};});
+    const ch = dia.length ? dia[state.radarChordDeg] : {rootPc:p.root,triadName:noteName(p.root),triadPcs:[p.root,(p.root+3)%12,(p.root+7)%12]};
+    const cPcs = new Set(ch.triadPcs);
+    const tb = document.getElementById('radarTbody');
+    tb.innerHTML = RADAR_IDS.map(id => {
+      const md = MODES.find(x=>x.id===id), mSet = scalePCs(p.root, md.intervals);
+      const add = [...mSet].filter(pc=>!mainSet.has(pc)), safe=[], clash=[];
+      add.forEach(pc => {
+        const hit = [...cPcs].filter(cp=>(pc-cp+12)%12===1||(pc-cp+12)%12===11);
+        if (hit.length) clash.push(`${noteName(pc)}${t('clashWord')}${hit.map(h=>noteName(h)).join('/')}`); else safe.push(noteName(pc));
+      });
+      const bdg = !clash.length ? `<span class="badge badge-char">${t('rateSafe')}</span>` : clash.length===1 ? `<span class="badge badge-passing">${t('rateWeak')}</span>` : `<span class="badge badge-clash">${t('rateClash')}</span>`;
+      return `<tr class="${state.radarCandidateId===id?'selected-row':''}" data-rc="${id}" style="cursor:pointer">
+        <td style="font-weight:700">${getModeName(md)}</td>
+        <td class="mono" style="font-size:12px">${add.map(pc=>'+'+noteName(pc)).join(' ')||t('noChange')}</td>
+        <td class="mono" style="color:var(--note-char)">${safe.join(' ')||'—'}</td>
+        <td class="mono" style="color:var(--note-clash)">${clash.join(', ')||t('none')}</td>
+        <td>${bdg}</td><td><button class="xs" data-rp="${id}">▶</button></td></tr>`;
+    }).join('');
+    tb.querySelectorAll('tr[data-rc]').forEach(tr=>{tr.onclick=e=>{if(!e.target.closest('button')){state.radarCandidateId=tr.dataset.rc;renderRadarTab();}};});
+    tb.querySelectorAll('[data-rp]').forEach(b=>{b.onclick=e=>{e.stopPropagation();const md=MODES.find(x=>x.id===b.dataset.rp);playChord(ch.triadPcs.map(pc=>48+ch.rootPc+((pc-ch.rootPc+12)%12)),{duration:2,volume:0.14});md.intervals.forEach((iv,i)=>playPluck(60+p.root+iv,{time:audioCtx.currentTime+0.1+i*0.2,duration:0.55}));};});
+
+    const cand = MODES.find(x=>x.id===state.radarCandidateId)||MODES[1], candSet=scalePCs(p.root,cand.intervals), tn=getTuning();
+    const [sf,ef] = state.radarRange.split('-').map(Number), frets=[]; for(let f=sf;f<=ef;f++) frets.push(f);
+    document.getElementById('radarPreviewBadge').textContent = `${ch.triadName} × ${noteName(p.root)} ${getModeName(cand).split(' (')[0]}`;
+    let rh = `<div class="fb-row fret-nums"><div class="fb-str-label" style="background:transparent;border-right-color:transparent">${t('fretUnit')}</div>${frets.map(f=>`<div class="fb-cell" style="width:40px;border-right-color:transparent">${f}</div>`).join('')}</div>`;
+    tn.midi.forEach((om,si)=>{
+      rh+=`<div class="fb-row compact"><div class="fb-str-label">${si+1}${noteName(om%12)}</div>`;
+      frets.forEach(f=>{const mi=om+f,pc=mi%12,inC=cPcs.has(pc),inM=candSet.has(pc),bor=inM&&!mainSet.has(pc),cl=bor&&[...cPcs].some(cp=>(pc-cp+12)%12===1||(pc-cp+12)%12===11);
+        rh+=`<div class="fb-cell ${f===0?'open-fret':''}" style="width:40px" data-rm="${mi}"><span class="fb-note role-${inC?'root':cl?'clash':bor?'char':inM?'scale':'ghost'}">${noteName(pc)}</span></div>`;});
+      rh+=`</div>`;
+    });
+    const rf=document.getElementById('radarFretboard'); rf.innerHTML=rh;
+    rf.querySelectorAll('[data-rm]').forEach(c=>{c.onclick=()=>playPluck(Number(c.dataset.rm));});
+
+    const lt=(p.root+11)%12, dom=(p.root+7)%12;
+    document.getElementById('dim7Content').innerHTML = `
+      <div class="readout-box" style="margin-bottom:10px">
+        <div class="rl">${t('dimLtLbl',{c:`<strong>${noteName(lt)}dim7</strong>`,r:noteName(p.root)})}</div>
+        <div class="rv mono" style="color:var(--note-char);margin:6px 0">${[0,3,6,9].map(iv=>noteName((lt+iv)%12)).join(' - ')} → ${noteName(p.root)}</div>
+        <button class="xs" id="btnDimLt">▶ ${t('btnAudition')}</button>
+      </div>
+      <div class="readout-box">
+        <div class="rl">${t('dimDomLbl',{c:`<strong>${noteName(dom)}dim7</strong>`,r:noteName(p.root)})}</div>
+        <div class="rv mono" style="color:var(--note-root);margin:6px 0">${[0,3,6,9].map(iv=>noteName((dom+iv)%12)).join(' - ')} → ${noteName(p.root)}</div>
+        <button class="xs" id="btnDimDom">▶ ${t('btnAudition')}</button>
+      </div>`;
+    document.getElementById('btnDimLt').onclick=()=>{ensureAudio();[0,3,6,9,12].forEach((iv,i)=>playPluck(59+iv,{time:audioCtx.currentTime+i*0.16}));};
+    document.getElementById('btnDimDom').onclick=()=>{ensureAudio();[0,3,6,9].forEach((iv,i)=>playPluck(55+iv,{time:audioCtx.currentTime+i*0.16}));playPluck(72,{time:audioCtx.currentTime+0.72,duration:1.4});};
+  }
+
+  // =========================================================================
+  // 13. TAB 4: METER, DELAY & ARRANGEMENT
+  // =========================================================================
+  let metroTimer=null, metroBeat=0, tapTimes=[];
+  const isCompound = ts => { const [n,d]=ts.split('/').map(Number); return d===8 && n%3===0; };
+  function renderMeterTab() {
+    const p=getPreset(), comp=isCompound(p.timeSig), [num]=p.timeSig.split('/').map(Number);
+    createCustomDropdown('cddTimeSig', {
+      prefix: t('prefixTimeSig'), value:p.timeSig, minWidth:106,
+      groups:[{title:t('prefixTimeSig'),items:['4/4','3/4','6/8','5/4','7/8'].map(v=>({value:v,label:v==='6/8'?'6/8 (3+3)':v}))}],
+      onChange: val => { pushHistory('actMeter'); getPreset().timeSig=val; metroBeat=0; saveStorage(); renderMeterTab(); }
+    });
+    document.getElementById('bpmInput').value=p.bpm; document.getElementById('bpmSlider').value=p.bpm;
+    document.getElementById('bpmLabel').textContent = comp ? '♩. BPM' : '♩ BPM';
+    document.getElementById('meterDesc').textContent = comp ? t('meterDescComp',{ts:p.timeSig}) : t('meterDescSimple',{ts:p.timeSig});
+    let bh=''; for(let i=0;i<num;i++){if(comp&&i>0&&i%3===0)bh+=`<span class="beat-divider"></span>`;bh+=`<div class="beat-dot ${i===0?'accent':(comp&&i%3===0?'sub-accent':'')}" data-bi="${i}">${i+1}</div>`;}
+    document.getElementById('beatRow').innerHTML=bh;
+    const qMs = comp ? (40000/p.bpm) : (60000/p.bpm);
+    if (delayNode) delayNode.delayTime.value = Math.min(2.4,(comp?qMs*1.5:qMs*0.75)/1000);
+    document.getElementById('reverbAdviceBox').innerHTML = getActiveMode().intervals.includes(1)
+      ? t('reverbAdviceB2',{n:noteName((p.root+1)%12)}) : t('reverbAdviceGen');
+    document.getElementById('delayThead').innerHTML = `<tr><th>${t('thNoteVal')}</th><th>${t('thMs')}</th><th>${t('thHz')}</th><th>${t('thDelayRole')}</th><th>${t('btnAudition')}</th></tr>`;
+    const rows=[
+      {n:t('d11'),ms:qMs*4,r:t('d11r')},{n:t('d12'),ms:qMs*2,r:t('d12r')},{n:t('d12d'),ms:qMs*3,r:t('d12dr')},
+      {n:t('d14'),ms:qMs,r:comp?t('d14rc'):t('d14rs')},{n:t('d14d'),ms:qMs*1.5,r:comp?t('d14drc'):t('d14drs')},
+      {n:t('d18'),ms:qMs*0.5,r:comp?t('d18rc'):t('d18rs')},{n:t('d18d'),ms:qMs*0.75,r:comp?t('d18drc'):t('d18drs')},
+      {n:t('d116'),ms:qMs*0.25,r:t('d116r')},{n:t('d18t'),ms:qMs/3,r:t('d18tr')}
+    ];
+    document.getElementById('delayTbody').innerHTML = rows.map(r=>`<tr><td style="font-weight:600">${r.n}</td><td class="mono" style="color:var(--note-char);font-weight:700">${Math.round(r.ms)} ms</td><td class="mono muted">${(1000/r.ms).toFixed(2)}</td><td style="font-size:12px;color:var(--text-muted)">${r.r}</td><td><button class="xs" data-dms="${r.ms}">▶</button></td></tr>`).join('');
+    document.querySelectorAll('[data-dms]').forEach(b=>{b.onclick=()=>playDelayDemo(Number(b.dataset.dms));});
+
+    document.getElementById('arrThead').innerHTML = `<tr><th style="width:120px">${t('thSec')}</th><th style="width:68px">${t('thBars')}</th><th>${t('thChords')}</th><th style="width:200px">${t('thTone')}</th><th style="width:200px">${t('thRevNote')}</th><th style="width:82px">${t('thAct')}</th></tr>`;
+    const ab = document.getElementById('arrangementTbody');
+    ab.innerHTML = (p.arrangements||[]).map((a,i)=>`<tr>
+      <td><input class="inline-edit" data-ai="${i}" data-af="name" value="${escapeAttr(a.name)}"></td>
+      <td><input class="inline-edit mono" type="number" min="1" data-ai="${i}" data-af="bars" value="${a.bars}"></td>
+      <td><input class="inline-edit" data-ai="${i}" data-af="chords" value="${escapeAttr(a.chords)}"></td>
+      <td><input class="inline-edit" data-ai="${i}" data-af="tone" value="${escapeAttr(a.tone)}"></td>
+      <td><input class="inline-edit" data-ai="${i}" data-af="reverb" value="${escapeAttr(a.reverb)}"></td>
+      <td><button class="xs" data-au="${i}">↑</button> <button class="xs danger" data-ad="${i}">×</button></td></tr>`).join('');
+    ab.querySelectorAll('input[data-ai]').forEach(inp=>{inp.onchange=()=>{pushHistory('actArr');p.arrangements[Number(inp.dataset.ai)][inp.dataset.af]=inp.dataset.af==='bars'?(Number(inp.value)||4):inp.value;saveStorage();};});
+    ab.querySelectorAll('[data-au]').forEach(b=>{b.onclick=()=>{const i=Number(b.dataset.au);if(i>0){pushHistory('actArr');[p.arrangements[i-1],p.arrangements[i]]=[p.arrangements[i],p.arrangements[i-1]];saveStorage();renderMeterTab();}};});
+    ab.querySelectorAll('[data-ad]').forEach(b=>{b.onclick=()=>{pushHistory('actArr');p.arrangements.splice(Number(b.dataset.ad),1);saveStorage();renderMeterTab();};});
+  }
+  function stopMetronome(){clearTimeout(metroTimer);metroTimer=null;document.getElementById('btnMetroToggle').textContent=t('btnMetroStart');document.querySelectorAll('.beat-dot.on').forEach(e=>e.classList.remove('on'));}
+  function stepMetronome(){
+    const p=getPreset(),[num]=p.timeSig.split('/').map(Number),comp=isCompound(p.timeSig),bIdx=metroBeat%num;
+    playClick(bIdx===0?'accent':(comp&&bIdx%3===0?'sub':'weak'));
+    document.querySelectorAll('.beat-dot').forEach(el=>el.classList.toggle('on',Number(el.dataset.bi)===bIdx));
+    metroBeat=(metroBeat+1)%num; metroTimer=setTimeout(stepMetronome,comp?(20000/p.bpm):(60000/p.bpm));
+  }
+
+  // =========================================================================
+  // 14. TAB 5: CHECKLIST & NOTES
+  // =========================================================================
+  function renderChecklistTab() {
+    const p=getPreset(), items=p.checklist||[], done=items.filter(x=>x.checked).length;
+    document.getElementById('checkCountBadge').textContent=`${done}/${items.length}`;
+    document.getElementById('checkProgressFill').style.width=items.length?`${Math.round(done/items.length*100)}%`:'0%';
+    const cats=[...new Set(items.map(x=>x.category))], c=document.getElementById('checklistContainer');
+    c.innerHTML=cats.map(cat=>`<div class="checklist-cat"><div class="checklist-cat-title">${escapeHtml(cat)}</div>${items.filter(x=>x.category===cat).map(it=>`
+      <div class="check-item ${it.checked?'done':''}"><input type="checkbox" ${it.checked?'checked':''} data-chk="${it.id}">
+        <div class="check-body"><div class="check-label">${escapeHtml(it.label)}</div>${it.sub?`<div class="check-sub">${escapeHtml(it.sub)}</div>`:''}</div>
+        <button class="xs danger" data-cd="${it.id}">×</button></div>`).join('')}</div>`).join('');
+    c.querySelectorAll('[data-chk]').forEach(cb=>{cb.onchange=()=>{pushHistory('actCheck');const it=p.checklist.find(x=>x.id===cb.dataset.chk);if(it)it.checked=cb.checked;saveStorage();renderChecklistTab();};});
+    c.querySelectorAll('[data-cd]').forEach(b=>{b.onclick=()=>{pushHistory('actCheck');p.checklist=p.checklist.filter(x=>x.id!==b.dataset.cd);saveStorage();renderChecklistTab();};});
+    document.getElementById('notesArea').value=p.notes||'';
+  }
+
+  // =========================================================================
+  // 15. CUSTOM TUNING MODAL (4–8 STRINGS + CAPO)
+  // =========================================================================
+  function openTuningModal() {
+    const p=getPreset(), tn=getTuning();
+    state.editingTuningMidi=[...tn.midi]; state.editingCapo=Number(p.capo)||0;
+    document.getElementById('ctName').value = tn.group==='my' ? tn.name : `${getTuningName(tn).split(' (')[0]} (Custom)`;
+    document.getElementById('ctCapo').innerHTML = Array.from({length:13},(_,i)=>`<option value="${i}" ${i===state.editingCapo?'selected':''}>${i===0?t('capoNone'):i+t('fretUnit')}</option>`).join('');
+    renderTuningModalStrings();
+    document.getElementById('customTuningModal').classList.add('open');
+  }
+  function renderTuningModalStrings() {
+    const notes = getPreset().useFlats ? NOTES_FLAT : NOTES_SHARP;
+    const list = document.getElementById('ctStringsList');
+    list.innerHTML = state.editingTuningMidi.map((midi,i) => {
+      const pc=midi%12, oct=Math.floor(midi/12)-1;
+      return `<div class="tuning-str-row">
+        <span class="tuning-str-badge">${i+1}${t('strUnit')}</span>
+        <select data-tpc="${i}">${notes.map((n,pi)=>`<option value="${pi}" ${pi===pc?'selected':''}>${n}</option>`).join('')}</select>
+        <select data-toct="${i}">${[0,1,2,3,4,5,6].map(o=>`<option value="${o}" ${o===oct?'selected':''}>${o}</option>`).join('')}</select>
+        <button class="xs" data-ta="${i}" data-d="-1">-1</button>
+        <button class="xs" data-ta="${i}" data-d="1">+1</button>
+        <span class="mono muted" style="font-size:11px;min-width:96px">MIDI ${midi} · ${midiToFreq(midi).toFixed(1)}Hz</span>
+        <button class="xs" data-tp="${i}">▶</button>
+        ${state.editingTuningMidi.length>4?`<button class="xs danger" data-td="${i}">×</button>`:''}
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-tpc]').forEach(s=>{s.onchange=()=>{const i=Number(s.dataset.tpc);state.editingTuningMidi[i]=Math.floor(state.editingTuningMidi[i]/12)*12+Number(s.value);renderTuningModalStrings();};});
+    list.querySelectorAll('[data-toct]').forEach(s=>{s.onchange=()=>{const i=Number(s.dataset.toct);state.editingTuningMidi[i]=(Number(s.value)+1)*12+(state.editingTuningMidi[i]%12);renderTuningModalStrings();};});
+    list.querySelectorAll('[data-ta]').forEach(b=>{b.onclick=()=>{const i=Number(b.dataset.ta);state.editingTuningMidi[i]=Math.max(20,Math.min(96,state.editingTuningMidi[i]+Number(b.dataset.d)));renderTuningModalStrings();};});
+    list.querySelectorAll('[data-tp]').forEach(b=>{b.onclick=()=>playPluck(state.editingTuningMidi[Number(b.dataset.tp)]);});
+    list.querySelectorAll('[data-td]').forEach(b=>{b.onclick=()=>{if(state.editingTuningMidi.length>4){state.editingTuningMidi.splice(Number(b.dataset.td),1);renderTuningModalStrings();}};});
+  }
+
+  // =========================================================================
+  // 16. EVENTS & BOOT
+  // =========================================================================
+  function bindEvents() {
+    // Global Undo / Redo keyboard shortcuts (bypass inside inputs/textareas/selects)
+    document.addEventListener('keydown', e => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); performUndo(); }
+      else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) { e.preventDefault(); performRedo(); }
+    });
+    document.getElementById('btnUndo').onclick = performUndo;
+    document.getElementById('btnRedo').onclick = performRedo;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+        btn.classList.add('active'); document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      };
+    });
+    document.getElementById('btnSharp').onclick = () => { pushHistory('actScale'); getPreset().useFlats=false; saveStorage(); renderAll(); };
+    document.getElementById('btnFlat').onclick = () => { pushHistory('actScale'); getPreset().useFlats=true; saveStorage(); renderAll(); };
+
+    // Theme drawer
+    document.getElementById('btnOpenTheme').onclick = () => { renderThemeDrawer(); document.getElementById('themeDrawer').classList.add('open'); };
+    document.getElementById('btnCloseTheme').onclick = () => document.getElementById('themeDrawer').classList.remove('open');
+    document.getElementById('btnThemeDark').onclick = () => { pushHistory('actTheme'); state.theme.isLight=false; applyTheme(state.theme); saveStorage(); renderThemeDrawer(); };
+    document.getElementById('btnThemeLight').onclick = () => { pushHistory('actTheme'); state.theme.isLight=true; applyTheme(state.theme); saveStorage(); renderThemeDrawer(); };
+    document.getElementById('btnResetTheme').onclick = () => { pushHistory('actTheme'); state.theme=JSON.parse(JSON.stringify(BUILTIN_THEMES[0])); applyTheme(state.theme); saveStorage(); renderThemeDrawer(); };
+    document.getElementById('btnSaveMyTheme').onclick = () => {
+      const name = prompt(t('promptThemeName'), 'My Studio Theme'); if (!name) return;
+      pushHistory('actTheme'); const cp=JSON.parse(JSON.stringify(state.theme)); cp.id='ct_'+Date.now(); cp.name=name;
+      state.customThemes.push(cp); state.theme=cp; saveStorage(); renderThemeDrawer();
+    };
+
+    // Audio controls
+    document.getElementById('masterVol').oninput = e => { state.masterVol=Number(e.target.value); if(masterGain) masterGain.gain.value=state.masterVol; };
+    document.getElementById('btnAmbience').onclick = () => { state.ambienceOn=!state.ambienceOn; applyStaticI18n(); if(reverbGain) reverbGain.gain.value=state.ambienceOn?0.34:0; };
+    document.getElementById('reverbHpf').oninput = e => { state.reverbHpf=Number(e.target.value); document.getElementById('hpfVal').textContent=`${state.reverbHpf} Hz`; if(reverbHpfNode) reverbHpfNode.frequency.value=state.reverbHpf; };
+    document.getElementById('btnDelayBus').onclick = () => { state.delayBusOn=!state.delayBusOn; ensureAudio(); applyStaticI18n(); if(delayWet) delayWet.gain.value=state.delayBusOn?0.32:0; };
+
+    // Preset CRUD
+    document.getElementById('btnSavePreset').onclick = () => { saveStorage(); showToast(t('toastSaved',{n:getPreset().name})); };
+    document.getElementById('btnNewPreset').onclick = () => {
+      const name = prompt(t('promptNewPreset'), `${noteName(getPreset().root)} ${getModeName(getActiveMode()).split(' ')[0]}`); if (!name) return;
+      pushHistory('actPreset'); const cp=JSON.parse(JSON.stringify(getPreset())); cp.id='preset_'+Date.now(); cp.name=name;
+      state.presets.push(cp); state.activePresetId=cp.id; saveStorage(); renderAll();
+    };
+    document.getElementById('btnRenamePreset').onclick = () => {
+      const p=getPreset(), name=prompt(t('promptRename'),p.name); if(!name) return;
+      pushHistory('actPreset'); p.name=name; saveStorage(); renderTopBar();
+    };
+    document.getElementById('btnDelPreset').onclick = () => {
+      if (state.presets.length<=1) { showToast(t('toastMinPreset')); return; }
+      const p=getPreset(); if (!confirm(t('promptDel',{n:p.name}))) return;
+      pushHistory('actPreset'); state.presets=state.presets.filter(x=>x.id!==p.id); state.activePresetId=state.presets[0].id; saveStorage(); renderAll();
+    };
+    document.getElementById('btnExportJson').onclick = () => {
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,lang:state.lang,presets:state.presets,customTunings:state.customTunings,customThemes:state.customThemes,theme:state.theme},null,2)],{type:'application/json'}));
+      a.download='guitar-mode-studio-backup.json'; a.click(); showToast(t('toastJsonExp'));
+    };
+    document.getElementById('btnImportJson').onclick = () => document.getElementById('importJsonInput').click();
+    document.getElementById('importJsonInput').onchange = e => {
+      const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+      r.onload = ev => {
+        try {
+          const d=JSON.parse(ev.target.result); pushHistory('actPreset');
+          if (d.lang && I18N[d.lang]) state.lang=d.lang;
+          if (Array.isArray(d.presets)&&d.presets.length) state.presets=d.presets;
+          if (Array.isArray(d.customTunings)) state.customTunings=d.customTunings;
+          if (Array.isArray(d.customThemes)) state.customThemes=d.customThemes;
+          if (d.theme?.colors) { state.theme=d.theme; applyTheme(state.theme); }
+          state.activePresetId=state.presets[0].id; saveStorage(); renderAll(); showToast(t('toastJsonImp'));
+        } catch (err) { showToast(t('toastJsonErr')); }
+      }; r.readAsText(f);
+    };
+
+    // Custom Scale Modal
+    document.getElementById('btnCustomScale').onclick = () => {
+      const p=getPreset(), ivs=new Set(p.modeId==='custom'?p.customIntervals:getActiveMode().intervals);
+      document.getElementById('customScaleName').value=p.customName||'Custom Scale';
+      const g=document.getElementById('customIntervalGrid');
+      g.innerHTML=INTERVAL_LABELS.map((l,i)=>`<button class="interval-btn ${i===0?'locked':(ivs.has(i)?'active':'')}" data-civ="${i}"><span class="mono" style="font-weight:700">${l}</span><span style="font-size:10px;opacity:.75">${noteName((p.root+i)%12)}</span></button>`).join('');
+      g.querySelectorAll('button').forEach(b=>{if(Number(b.dataset.civ)!==0)b.onclick=()=>b.classList.toggle('active');});
+      document.getElementById('customScaleModal').classList.add('open');
+    };
+    document.getElementById('btnCloseCustomModal').onclick = () => document.getElementById('customScaleModal').classList.remove('open');
+    document.getElementById('btnApplyCustomScale').onclick = () => {
+      pushHistory('actScale'); const ivs=[0]; document.querySelectorAll('#customIntervalGrid button.active').forEach(b=>ivs.push(Number(b.dataset.civ)));
+      const p=getPreset(); p.customIntervals=[...new Set(ivs)].sort((a,b)=>a-b); p.customName=document.getElementById('customScaleName').value.trim()||'Custom Scale'; p.modeId='custom'; state.overlayScaleId='active';
+      saveStorage(); document.getElementById('customScaleModal').classList.remove('open'); renderAll();
+    };
+
+    // Custom Tuning Modal
+    document.getElementById('btnCustomTuning').onclick = openTuningModal;
+    document.getElementById('btnCloseTuningModal').onclick = () => document.getElementById('customTuningModal').classList.remove('open');
+    document.getElementById('ctCapo').onchange = e => { state.editingCapo=Number(e.target.value); };
+    document.getElementById('ctAllDown').onclick = () => { state.editingTuningMidi=state.editingTuningMidi.map(m=>Math.max(20,m-1)); renderTuningModalStrings(); };
+    document.getElementById('ctAllUp').onclick = () => { state.editingTuningMidi=state.editingTuningMidi.map(m=>Math.min(96,m+1)); renderTuningModalStrings(); };
+    document.getElementById('ctDropLowest').onclick = () => { const i=state.editingTuningMidi.length-1; state.editingTuningMidi[i]=Math.max(20,state.editingTuningMidi[i]-2); renderTuningModalStrings(); };
+    document.getElementById('ctAddHigh').onclick = () => { if(state.editingTuningMidi.length<8){state.editingTuningMidi.unshift(Math.min(96,state.editingTuningMidi[0]+5));renderTuningModalStrings();} };
+    document.getElementById('ctAddLow').onclick = () => { if(state.editingTuningMidi.length<8){state.editingTuningMidi.push(Math.max(20,state.editingTuningMidi[state.editingTuningMidi.length-1]-5));renderTuningModalStrings();} };
+    function commitTuning(perm) {
+      pushHistory('actTuning');
+      const name=document.getElementById('ctName').value.trim()||`Custom ${state.editingTuningMidi.length}-Str`;
+      const id=perm?'ctun_'+Date.now():'ctun_temp';
+      if(!perm) state.customTunings=state.customTunings.filter(x=>x.id!=='ctun_temp');
+      state.customTunings.push({id,name,midi:[...state.editingTuningMidi]});
+      getPreset().tuningId=id; getPreset().capo=state.editingCapo; state.droneActiveIdx=[0,1];
+      saveStorage(); document.getElementById('customTuningModal').classList.remove('open'); renderAll();
+    }
+    document.getElementById('btnSaveCustomTuning').onclick = () => commitTuning(true);
+    document.getElementById('btnApplyCustomTuning').onclick = () => commitTuning(false);
+
+    // Tab 1 buttons
+    document.querySelectorAll('[data-fbview]').forEach(b=>{b.onclick=()=>{document.querySelectorAll('[data-fbview]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.fbView=b.dataset.fbview;renderFretboardTab();};});
+    document.querySelectorAll('[data-fbrange]').forEach(b=>{b.onclick=()=>{document.querySelectorAll('[data-fbrange]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.fbRange=b.dataset.fbrange;renderFretboardTab();};});
+    document.querySelectorAll('[data-fblabel]').forEach(b=>{b.onclick=()=>{document.querySelectorAll('[data-fblabel]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.fbLabel=b.dataset.fblabel;renderFretboardTab();};});
+    document.getElementById('btnTogglePassing').onclick = () => { state.showPassing=!state.showPassing; renderFretboardTab(); };
+    document.getElementById('btnToggle7th').onclick = () => { state.include7th=!state.include7th; renderFretboardTab(); };
+    document.getElementById('btnPlayScale').onclick = () => { ensureAudio(); const p=getPreset(), m=getOverlayMode(); [...m.intervals,12].forEach((iv,i)=>playPluck(48+p.root+iv,{time:audioCtx.currentTime+i*0.22,duration:0.7})); };
+    document.getElementById('btnPlayArp').onclick = () => { const p=getPreset(), d=buildDiatonic(p.root,getActiveMode().intervals,p.useFlats)[state.selectedChordDeg]; if(!d)return; ensureAudio(); (state.include7th?d.sevPcs:d.triadPcs).forEach((pc,i)=>playPluck(48+d.rootPc+((pc-d.rootPc+12)%12),{time:audioCtx.currentTime+i*0.16})); };
+
+    // Tab 2,3,4,5
+    document.getElementById('btnProgPlay').onclick = () => { if(progTimer){stopProgression();return;} if(!getPreset().progression.length){showToast(t('toastNoProg'));return;} progIdx=0; document.getElementById('btnProgPlay').textContent=t('btnLoopStop'); stepProgression(); };
+    document.getElementById('btnProgClear').onclick = () => { pushHistory('actProg'); stopProgression(); getPreset().progression=[]; saveStorage(); renderProgression(); };
+    document.querySelectorAll('[data-rrange]').forEach(b=>{b.onclick=()=>{document.querySelectorAll('[data-rrange]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.radarRange=b.dataset.rrange;renderRadarTab();};});
+    const setBpm = v => { getPreset().bpm=Math.max(40,Math.min(220,Number(v)||66)); saveStorage(); renderMeterTab(); };
+    document.getElementById('bpmInput').onchange = e => { pushHistory('actMeter'); setBpm(e.target.value); };
+    document.getElementById('bpmSlider').oninput = e => setBpm(e.target.value);
+    document.getElementById('btnTapTempo').onclick = () => {
+      const now=performance.now(); if(tapTimes.length&&now-tapTimes[tapTimes.length-1]>2500)tapTimes=[];
+      tapTimes.push(now); if(tapTimes.length>=2){pushHistory('actMeter');setBpm(Math.round(60000/((tapTimes[tapTimes.length-1]-tapTimes[0])/(tapTimes.length-1))));}
+      if(tapTimes.length>6)tapTimes.shift();
+    };
+    document.getElementById('btnMetroToggle').onclick = () => { if(metroTimer){stopMetronome();return;} metroBeat=0; document.getElementById('btnMetroToggle').textContent=t('btnMetroStop'); stepMetronome(); };
+    document.getElementById('btnAddSection').onclick = () => { pushHistory('actArr'); getPreset().arrangements.push({name:t('newSecName'),bars:8,chords:'',tone:'',reverb:''}); saveStorage(); renderMeterTab(); };
+    document.getElementById('btnAddCheck').onclick = () => {
+      const lbl=document.getElementById('newCheckLabel').value.trim(); if(!lbl)return; pushHistory('actCheck');
+      getPreset().checklist.push({id:'chk_'+Date.now(),category:document.getElementById('newCheckCat').value.trim()||t('customCat'),label:lbl,sub:'',checked:false});
+      document.getElementById('newCheckLabel').value=''; saveStorage(); renderChecklistTab();
+    };
+    document.getElementById('btnResetChecks').onclick = () => { pushHistory('actCheck'); getPreset().checklist.forEach(x=>{x.checked=false;}); saveStorage(); renderChecklistTab(); };
+    document.getElementById('notesArea').oninput = e => { getPreset().notes=e.target.value; saveStorage(); };
+    document.getElementById('btnCopySummary').onclick = () => {
+      const p=getPreset(), m=getActiveMode(), tn=getTuning(), comp=isCompound(p.timeSig), qMs=comp?(40000/p.bpm):(60000/p.bpm);
+      const md = `## ${p.name}\n- **${t('prefixMode')}**: ${noteName(p.root)} ${getModeName(m)}\n- **${t('prefixTuning')}**: ${getTuningName(tn)}${p.capo?` (Capo ${p.capo})`:''}\n- **${t('prefixTimeSig')} / BPM**: ${p.timeSig} · ${comp?'♩.':'♩'}=${p.bpm} BPM\n- **Delay (ms)**: 1/4.=${Math.round(qMs*1.5)}ms | 1/4=${Math.round(qMs)}ms | 1/8.=${Math.round(qMs*0.75)}ms | 1/8=${Math.round(qMs*0.5)}ms\n`;
+      const ta=document.createElement('textarea'); ta.value=md; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast(t('toastCopied'));
+    };
+    document.getElementById('btnExportHtml').onclick = () => {
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([['<'+'!DOCTYPE html>', document.documentElement.outerHTML].join('\n')],{type:'text/html;charset=utf-8'}));
+      a.download='guitar_mode_studio.html'; a.click(); showToast(t('toastHtmlExp'));
+    };
+  }
+
+  loadStorage();
+  bindEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>
