@@ -1,3 +1,4 @@
+<img width="1175" height="687" alt="屏幕截图 2026-12-22 224241" src="https://github.com/user-attachments/assets/4d756e70-6366-4816-bb00-e5c47440e68e" />
 <img width="1098" height="578" alt="屏幕截图 2026-12-22 214353" src="https://github.com/user-attachments/assets/551e3d46-f0ac-4b97-a444-5873033e6115" />
 # Guitar Mode Studio · 吉他调式写歌与指板学习工作台
 
